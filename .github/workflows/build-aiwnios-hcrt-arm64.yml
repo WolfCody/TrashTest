@@ -81,10 +81,9 @@ jobs:
 
           cd "$TEST_ROOT"
           set +e
-          timeout 90s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_hcrt_smoke.HC" > "$BUILD/hcrt-smoke.log" 2>&1
-          hcrt_status=$?
+          timeout 90s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_hcrt_smoke.HC" 2>&1 | tee "$BUILD/hcrt-smoke.log"
+          hcrt_status=${PIPESTATUS[0]}
           set -e
-          cat "$BUILD/hcrt-smoke.log"
           echo "Standalone HCRT smoke exit code: $hcrt_status"
           if [ "$hcrt_status" -ne 0 ]; then
             echo "Aiwnios standalone HCRT smoke exited unsuccessfully." >&2
@@ -104,10 +103,9 @@ jobs:
           cp runtime/AiwniosGameBoot.HC "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC"
           cp tests/aiwnios/arm64_game_hcrt_smoke.HC "$TEST_ROOT/arm64_game_hcrt_smoke.HC"
           set +e
-          timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" > "$BUILD/game-hcrt-smoke.log" 2>&1
-          game_status=$?
+          timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" 2>&1 | tee "$BUILD/game-hcrt-smoke.log"
+          game_status=${PIPESTATUS[0]}
           set -e
-          cat "$BUILD/game-hcrt-smoke.log"
           echo "Trash Survivors game HCRT smoke exit code: $game_status"
           if [ "$game_status" -ne 0 ]; then
             echo "Trash Survivors HolyC game smoke exited unsuccessfully." >&2

@@ -1,0 +1,55 @@
+// Execute the real game boot file with deterministic host stubs.
+// GameMain receives a quit event immediately after initialization, allowing
+// the native Aiwnios runtime to compile and enter the complete game source.
+I64 smokeQuitSent = 0;
+
+I64 PlatformStart() {
+    return 1;
+}
+
+U0 PlatformShutdown() {
+}
+
+U0 PlatformPresent() {
+}
+
+F64 PlatformWidth() {
+    return 480.0;
+}
+
+F64 PlatformHeight() {
+    return 800.0;
+}
+
+I64 PlatformTicksMs() {
+    return 16;
+}
+
+I64 PlatformPollEvent(I64 *kind, I64 *pointer, F64 *x, F64 *y) {
+    if (smokeQuitSent) return 0;
+    smokeQuitSent = 1;
+    *kind = 5;
+    *pointer = -1;
+    *x = 0.0;
+    *y = 0.0;
+    return 1;
+}
+
+U0 PlatformClear(U8 r, U8 g, U8 b, U8 a) {
+}
+
+U0 PlatformRect(F64 x, F64 y, F64 width, F64 height,
+                U8 r, U8 g, U8 b, U8 a) {
+}
+
+U0 PlatformLine(F64 x1, F64 y1, F64 x2, F64 y2,
+                U8 r, U8 g, U8 b, U8 a) {
+}
+
+U0 PlatformAudioTone(I64 midiNote, I64 durationMs,
+                     I64 volume, I64 waveform) {
+}
+
+#include "T:/TrashSurvivors/AiwniosGameBoot.HC"
+
+"AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\n";

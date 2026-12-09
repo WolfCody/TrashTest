@@ -66,8 +66,9 @@ int main(void)
     UpdateChests();
     assert(chests[0].alive == 0);
     assert(game.coins >= 8);
-    assert(weapons[1].level + weapons[2].level +
-           weapons[3].level + weapons[4].level >= 1);
+    assert(weapons[1].level + weapons[2].level + weapons[3].level +
+           weapons[4].level + weapons[5].level + weapons[6].level +
+           weapons[7].level >= 1);
 
     /* The merchant appears on schedule at the configured first visit time. */
     GameReset();
@@ -119,6 +120,42 @@ int main(void)
     assert(boss.alive == 0);
     assert(game.bossesDefeated == 1);
     assert(game.coins >= 14);
+
+    /* Frost Nova is gameplay damage plus a timed movement slow. */
+    GameReset();
+    SpawnEnemy(1.0, 0.0, 40.0);
+    enemies[0].x = 40.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 20.0;
+    enemies[0].speed = 80.0;
+    ApplyFrostNova(90.0, 3, 2.5, 0);
+    assert(enemies[0].hp == 17.0);
+    assert(enemies[0].slowWait == 2.5);
+    assert(game.frostFlashWait > 0.0);
+
+    /* Meteor Strike hits a cluster around the selected target point. */
+    GameReset();
+    SpawnEnemy(1.0, 0.0, 80.0);
+    SpawnEnemy(1.0, 0.0, 110.0);
+    enemies[0].x = 80.0; enemies[0].y = 0.0; enemies[0].hp = 1.0;
+    enemies[1].x = 110.0; enemies[1].y = 0.0; enemies[1].hp = 1.0;
+    ApplyMeteorDamage(80.0, 0.0, 70.0, 4, 0);
+    assert(game.kills == 2);
+    assert(game.meteorFlashWait > 0.0);
+    assert(game.meteorX == 80.0 && game.meteorY == 0.0);
+
+    /* Thunder Chain hits its initial target and jumps to two distinct enemies. */
+    GameReset();
+    SpawnEnemy(1.0, 0.0, 50.0);
+    SpawnEnemy(1.0, 0.0, 150.0);
+    SpawnEnemy(1.0, 0.0, 250.0);
+    enemies[0].x = 50.0; enemies[0].y = 0.0; enemies[0].hp = 1.0;
+    enemies[1].x = 150.0; enemies[1].y = 0.0; enemies[1].hp = 1.0;
+    enemies[2].x = 250.0; enemies[2].y = 0.0; enemies[2].hp = 1.0;
+    ApplyChainStrike(50.0, 0.0, 3, 2);
+    assert(game.kills == 3);
+    assert(chainPointCount == 3);
+    assert(game.chainFlashWait > 0.0);
 
     /* Shop pause freezes simulation time and cannot advance the world. */
     GameReset();

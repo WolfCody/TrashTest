@@ -114,3 +114,10 @@ The Android APK workflow now fetches the pinned Aiwnios source, applies the test
 The Android ABI filter is now `arm64-v8a` only because the pinned Aiwnios compiler/runtime target and its generated code are AArch64; keeping a 32-bit ARM APK slice would create a misleading unsupported build.
 
 **Runtime status:** this change proves that the real Aiwnios core and the game's platform-import bridge coexist in the app's Android shared library. The existing SDL `SDL_main` still starts the tested transpiled game by default. The next proof is to create/load the matching ARM64 `HCRT2.BIN` and invoke `AiwniosMain` with `AiwniosGameBoot.HC` inside the app process. This avoids switching the normal game path before the in-process runtime test is complete.
+
+
+## Native AArch64 HCRT bootstrap — 2026-12-09
+
+A dedicated GitHub Actions workflow now builds the pinned Aiwnios revision on a native `ubuntu-24.04-arm` runner, invokes the upstream CMake/bootstrap helper, and requires both `HCRT2.BIN` and `HCRT2.DBG.Z` to be produced. It also runs a standalone `.HC` program through `aiwnios -c` and checks its output before uploading the image and provenance manifest.
+
+This proves that the pinned Aiwnios compiler can bootstrap and execute HolyC on native Linux AArch64. It is an important architecture-matched validation step, but it is **not yet proof of Android/Bionic compatibility**: the generated HCRT still needs to be loaded by the embedded runtime inside the Android app, with the app's SDL lifecycle and registered `Platform*` host functions. The normal game entrypoint remains on the tested transpiled path until that device-level step is verified.

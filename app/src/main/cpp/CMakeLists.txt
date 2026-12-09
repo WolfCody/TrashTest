@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(trash_survivors LANGUAGES C)
+project(trash_survivors LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -47,6 +47,11 @@ target_include_directories(main PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_compile_definitions(main PRIVATE SDL_MAIN_HANDLED=1)
 target_compile_options(main PRIVATE -Wall -Wextra -Werror=return-type)
 target_link_libraries(main PRIVATE SDL2 SDL2main android log m aiwnios)
+
+# Aiwnios' MIR backend is C++, while the game and SDL bridge are C. CMake
+# would otherwise select clang (the C linker driver) for this mixed static
+# dependency graph and omit libc++ symbols from the Android shared object.
+set_target_properties(main PROPERTIES LINKER_LANGUAGE CXX)
 # Force extraction of the Aiwnios entrypoint from its static archive. The
 # runtime is linked now; the existing SDL_main remains the default boot path.
 target_link_options(main PRIVATE "-Wl,-u,AiwniosMain")

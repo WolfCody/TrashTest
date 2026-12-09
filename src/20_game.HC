@@ -563,7 +563,6 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
 
     if (hasTarget != 0 && game.attackWait <= 0.0) {
         FireSpark(targetX, targetY, 560.0, 0, game.damage);
-        PlaySfx(1);
         game.attackWait = game.attackPeriod;
     }
 

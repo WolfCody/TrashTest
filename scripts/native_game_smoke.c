@@ -142,8 +142,8 @@ int main(void)
     assert(passives[0].level == 5);
 
     GameReset();
-    F64 base_speed = PassiveMoveSpeed();
-    F64 base_pickup = ExperiencePickupRadius();
+    double base_speed = PassiveMoveSpeed();
+    double base_pickup = ExperiencePickupRadius();
     GrantPassive(1);
     GrantPassive(2);
     assert(PassiveMoveSpeed() > base_speed);

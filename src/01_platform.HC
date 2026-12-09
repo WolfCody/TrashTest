@@ -8,3 +8,4 @@ I64 PlatformPollEvent(I64 *kind, I64 *pointer, F64 *x, F64 *y);
 U0 PlatformClear(U8 r, U8 g, U8 b, U8 a);
 U0 PlatformRect(F64 x, F64 y, F64 width, F64 height, U8 r, U8 g, U8 b, U8 a);
 U0 PlatformLine(F64 x1, F64 y1, F64 x2, F64 y2, U8 r, U8 g, U8 b, U8 a);
+U0 PlatformAudioTone(I64 midiNote, I64 durationMs, I64 volume, I64 waveform);

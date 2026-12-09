@@ -22,3 +22,5 @@ void PlatformRect(double x, double y, double width, double height,
                   uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 void PlatformLine(double x1, double y1, double x2, double y2,
                   uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+void PlatformAudioTone(int64_t midi_note, int64_t duration_ms,
+                       int64_t volume, int64_t waveform);

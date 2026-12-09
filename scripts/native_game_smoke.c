@@ -4,11 +4,17 @@
 
 /* Include the exact generated translation unit so the test exercises the
  * same transpiled game code that the Android APK links. */
+static int audio_tone_calls = 0;
 #include "../app/build/generated/holyc/game.c"
 
 void HC_Print(const char *message) { (void)message; }
 int64_t PlatformStart(void) { return 1; }
 void PlatformShutdown(void) {}
+void PlatformAudioTone(int64_t note, int64_t duration, int64_t volume, int64_t waveform)
+{
+    (void)note; (void)duration; (void)volume; (void)waveform;
+    audio_tone_calls++;
+}
 void PlatformPresent(void) {}
 double PlatformWidth(void) { return 480.0; }
 double PlatformHeight(void) { return 800.0; }
@@ -107,6 +113,21 @@ int main(void)
     GameUpdate(0.01);
     assert(boss.alive == 1);
 
-    puts("Native HolyC gameplay smoke test passed.");
+    /* The HolyC sequencer emits the original four-bar motif through the
+     * abstract platform tone API, and gameplay SFX use the same API. */
+    GameReset();
+    game.musicWait = 0.0;
+    GameUpdate(0.05);
+    assert(game.musicStep == 1);
+    assert(audio_tone_calls >= 5);
+    int previous_audio_calls = audio_tone_calls;
+    PlaySfx(5);
+    assert(audio_tone_calls >= previous_audio_calls + 3);
+    previous_audio_calls = audio_tone_calls;
+    game.audioEnabled = 0;
+    PlaySfx(9);
+    assert(audio_tone_calls == previous_audio_calls);
+
+    puts("Native HolyC gameplay and audio-sequencer smoke test passed.");
     return 0;
 }

@@ -13,6 +13,8 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 - **The trader** periodically appears near Jack. When close, tap SHOP to pause the action and choose between two weapon upgrades or a health refill. Enemy defeats and bosses award coins.
 - **Boss encounters:** the first boss arrives at 60 seconds; after each defeat, the next encounter is scheduled 75 seconds later. Three archetypes rotate: Scrap Titan, Ash Stalker and Iron Warden. Each has different health/speed/attack timing, a visible health bar, a radial shockwave and an enrage phase at half health.
 - Health, XP, level, timer, kills, coins, weapon loadout, boss warnings/health and restart state are rendered with primitive SDL2 shapes and the built-in bitmap glyph table.
+- **Original procedural soundtrack:** HolyC schedules a four-bar minor-key arcade motif with bass pulses, sustained chord tones and a repeating lead. Boss encounters add a lower rhythmic layer. No third-party song or audio recording is bundled.
+- **Gameplay sound effects:** HolyC triggers distinct abstract synth cues for attacks, crystal pickups, chest rewards, boss arrival/defeat/enrage, damage, merchant arrival, purchases and level-ups. SDL2 provides optional low-level audio playback; gameplay and musical sequencing remain in `.HC`.
 
 ## Controls
 
@@ -25,10 +27,10 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 
 ## Language boundary and runtime status
 
-- `src/**/*.HC`: all game state, simulation, movement, spawning, enemy/boss AI, collision math, weapon attack logic, merchant/chest economy, progression, input interpretation, Jack/boss/weapon drawing and in-game UI.
+- `src/**/*.HC`: all game state, simulation, movement, spawning, enemy/boss AI, collision math, weapon attack logic, merchant/chest economy, progression, input interpretation, original music sequencing, event-to-sound mapping, Jack/boss/weapon drawing and in-game UI.
 - `scripts/holyc_transpile.py`: build-time source transformation only. It maps the documented subset (`U0`, `I64`, `F64`, `U8`, named class blocks, implicit standalone string output and bare zero-argument calls) to C equivalents. It is not a full TempleOS HolyC compiler.
 - `scripts/holyc_lint.py`: rejects accidental C-style type spellings, C headers, `struct` and `void main()` in the HolyC game source.
-- `app/src/main/cpp/sdl_bridge.c`: platform-only SDL2 adapter (window/lifecycle support, primitive drawing calls, touch/mouse event conversion and the SDL entry point). It contains no gameplay rules.
+- `app/src/main/cpp/sdl_bridge.c`: platform-only SDL2 adapter (window/lifecycle support, primitive drawing calls, touch/mouse event conversion, SDL entry point and a small polyphonic tone mixer). It contains no game rules or musical sequence.
 - `app/src/main/java/.../MainActivity.java`: the only project-authored Java file; it only subclasses SDLActivity.
 - `sdl2/` compiles the Java Android support classes distributed by SDL2 itself.
 
@@ -56,4 +58,4 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Aiwnios Android port status
 
-See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.
+See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. An Android embedding investigation is now authorized and will be tracked separately from the current playable path. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.

@@ -17,6 +17,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         cls.types = (SRC / "00_types.HC").read_text(encoding="utf-8")
         cls.game = (SRC / "20_game.HC").read_text(encoding="utf-8")
         cls.render = (SRC / "30_render.HC").read_text(encoding="utf-8")
+        cls.native_smoke = (ROOT / "scripts" / "native_game_smoke.c").read_text(encoding="utf-8")
         cls.all_source = "\n\n".join(
             path.read_text(encoding="utf-8")
             for path in sorted(SRC.rglob("*.HC"))

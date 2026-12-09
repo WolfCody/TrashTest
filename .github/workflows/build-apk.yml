@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,15 +31,16 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
 
       - name: Install Android SDK, NDK and CMake
         run: |
-          yes | sdkmanager --licenses >/dev/null
           sdkmanager --install \
+            "platform-tools" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
-            "platform-tools" \
             "ndk;30.0.16248370" \
             "cmake;3.31.6"
 

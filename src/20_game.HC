@@ -8,6 +8,118 @@ Merchant merchant;
 WeaponState weapons[5];
 I64 randomSeed = 73129;
 
+/* All composition decisions and event timing live in HolyC. SDL only mixes
+ * the note events sent through PlatformAudioTone. The four-bar loop is an
+ * original minor-key arcade cue (D minor / Bb / F / C). */
+U0 PlaySfx(I64 eventId) {
+    if (game.audioEnabled == 0) return;
+    if (eventId == 1) {
+        PlatformAudioTone(86, 72, 28, 3);
+    } else if (eventId == 2) {
+        PlatformAudioTone(70, 64, 20, 1);
+        PlatformAudioTone(78, 82, 18, 2);
+    } else if (eventId == 3) {
+        PlatformAudioTone(38, 420, 44, 1);
+        PlatformAudioTone(45, 480, 30, 0);
+        PlatformAudioTone(50, 500, 24, 2);
+    } else if (eventId == 4) {
+        PlatformAudioTone(74, 160, 34, 0);
+        PlatformAudioTone(79, 230, 30, 1);
+        PlatformAudioTone(86, 360, 27, 2);
+    } else if (eventId == 5) {
+        PlatformAudioTone(79, 100, 25, 3);
+        PlatformAudioTone(86, 190, 28, 1);
+        PlatformAudioTone(91, 310, 24, 0);
+    } else if (eventId == 6) {
+        PlatformAudioTone(72, 110, 25, 1);
+        PlatformAudioTone(79, 180, 22, 0);
+    } else if (eventId == 7) {
+        PlatformAudioTone(88, 72, 17, 0);
+        PlatformAudioTone(95, 90, 13, 2);
+    } else if (eventId == 8) {
+        PlatformAudioTone(43, 115, 42, 2);
+        PlatformAudioTone(50, 130, 25, 1);
+    } else if (eventId == 9) {
+        PlatformAudioTone(74, 130, 26, 0);
+        PlatformAudioTone(81, 180, 29, 1);
+        PlatformAudioTone(86, 280, 30, 0);
+    } else if (eventId == 10) {
+        PlatformAudioTone(65, 140, 20, 0);
+        PlatformAudioTone(72, 220, 18, 1);
+    } else if (eventId == 11) {
+        PlatformAudioTone(38, 260, 43, 3);
+        PlatformAudioTone(49, 300, 27, 2);
+    }
+}
+
+U0 MusicStep() {
+    I64 step = game.musicStep % 64;
+    I64 bar = step / 16;
+    I64 root = 50;
+    I64 third = 53;
+    I64 fifth = 57;
+    I64 offset = 24;
+
+    if (bar == 1) {
+        root = 46;
+        third = 50;
+        fifth = 53;
+    } else if (bar == 2) {
+        root = 53;
+        third = 57;
+        fifth = 60;
+    } else if (bar == 3) {
+        root = 48;
+        third = 52;
+        fifth = 55;
+    }
+
+    if (step == 0) offset = 24;
+    else if (step == 2) offset = 27;
+    else if (step == 4) offset = 31;
+    else if (step == 6) offset = 34;
+    else if (step == 8) offset = 31;
+    else if (step == 10) offset = 29;
+    else if (step == 12) offset = 27;
+    else if (step == 14) offset = 31;
+    else if (step == 16) offset = 36;
+    else if (step == 18) offset = 34;
+    else if (step == 20) offset = 31;
+    else if (step == 22) offset = 27;
+    else if (step == 24) offset = 29;
+    else if (step == 26) offset = 27;
+    else if (step == 28) offset = 24;
+    else offset = 19;
+
+    if (step % 16 == 0) {
+        PlatformAudioTone(root + 12, 2700, 13, 0);
+        PlatformAudioTone(third + 12, 2350, 11, 0);
+        PlatformAudioTone(fifth + 12, 2500, 10, 0);
+    }
+    if (step % 4 == 0) {
+        PlatformAudioTone(root - 12, 410, 38, 1);
+    }
+    if (step % 2 == 0) {
+        PlatformAudioTone(root + offset, 390, 24, 2);
+    }
+    if (boss.alive != 0 && step % 4 == 0) {
+        PlatformAudioTone(root - 24, 150, 26, 3);
+    }
+
+    game.musicStep = (game.musicStep + 1) % 64;
+}
+
+U0 UpdateMusic(F64 delta) {
+    if (game.audioEnabled == 0) return;
+    game.musicWait -= delta;
+    I64 guard = 0;
+    while (game.musicWait <= 0.0 && guard < 4) {
+        MusicStep;
+        game.musicWait += 0.28846;
+        guard++;
+    }
+}
+
 U0 SpawnEnemy(F64 directionX, F64 directionY, F64 distance) {
     I64 slot = 0;
     while (slot < 96 && enemies[slot].alive != 0) slot++;
@@ -50,6 +162,7 @@ U0 SpawnMerchant() {
     merchant.y = game.player.y + sin(angle) * 118.0;
     merchant.life = 30.0;
     merchant.alive = 1;
+    PlaySfx(10);
     game.merchantNextTime = game.elapsed + 115.0;
 }
 
@@ -89,6 +202,7 @@ U0 OpenChest(I64 slot) {
     chests[slot].alive = 0;
     game.chestBannerState = weaponId;
     game.chestBannerWait = 3.2;
+    PlaySfx(5);
 }
 
 U0 DefeatBoss() {
@@ -107,6 +221,7 @@ U0 DefeatBoss() {
     game.bossNextTime = game.elapsed + 75.0;
     game.bossBannerState = 2;
     game.bossBannerWait = 3.5;
+    PlaySfx(4);
 }
 
 U0 SpawnBoss() {
@@ -142,6 +257,7 @@ U0 SpawnBoss() {
     game.bossNextTime = game.elapsed + 95.0;
     game.bossBannerState = 1;
     game.bossBannerWait = 3.5;
+    PlaySfx(3);
 }
 
 U0 UpdateBoss(F64 delta) {
@@ -158,6 +274,7 @@ U0 UpdateBoss(F64 delta) {
     if (distance < 38.0 && game.hitWait <= 0.0) {
         game.hp -= 14.0;
         game.hitWait = 0.62;
+        PlaySfx(8);
     }
 
     if (boss.enraged == 0 && boss.hp <= boss.maxHp * 0.5) {
@@ -166,6 +283,7 @@ U0 UpdateBoss(F64 delta) {
         boss.attackPeriod = Clamp(boss.attackPeriod * 0.72, 1.8, 4.0);
         game.bossBannerState = 3;
         game.bossBannerWait = 2.4;
+        PlaySfx(11);
     }
 
     boss.attackWait -= delta;
@@ -186,6 +304,7 @@ U0 UpdateBoss(F64 delta) {
             game.hp -= 18.0;
             game.hitWait = 0.78;
             boss.pulseHit = 1;
+            PlaySfx(8);
         }
     }
 }
@@ -240,6 +359,10 @@ U0 GameReset() {
     game.flameFlashWait = 0.0;
     game.chestBannerWait = 0.0;
     game.chestBannerState = 0;
+    game.musicWait = 0.10;
+    game.musicStep = 0;
+    game.pickupSoundWait = 0.0;
+    game.audioEnabled = 1;
     game.merchantVisits = 0;
     game.shopOpen = 0;
     game.shopOffer0 = 0;
@@ -283,6 +406,7 @@ U0 ApplyUpgrade(I64 choice) {
         game.level += 1;
         game.levelUp = 1;
     }
+    PlaySfx(9);
 }
 
 U0 PurchaseShopOffer(I64 choice) {
@@ -308,6 +432,7 @@ U0 PurchaseShopOffer(I64 choice) {
     game.merchantVisits += 1;
     merchant.life = 0.0;
     merchant.alive = 0;
+    PlaySfx(6);
 }
 
 U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
@@ -438,6 +563,7 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
 
     if (hasTarget != 0 && game.attackWait <= 0.0) {
         FireSpark(targetX, targetY, 560.0, 0, game.damage);
+        PlaySfx(1);
         game.attackWait = game.attackPeriod;
     }
 
@@ -497,6 +623,9 @@ U0 UpdateMerchant(F64 delta) {
 }
 
 U0 GameUpdate(F64 delta) {
+    UpdateMusic(delta);
+    if (game.pickupSoundWait > 0.0) game.pickupSoundWait -= delta;
+    if (game.pickupSoundWait < 0.0) game.pickupSoundWait = 0.0;
     if (game.dead != 0 || game.levelUp != 0 || game.shopOpen != 0) return;
     game.elapsed += delta;
     game.hitWait -= delta;
@@ -556,6 +685,7 @@ U0 GameUpdate(F64 delta) {
             if (squared < 27.0 * 27.0 && game.hitWait <= 0.0) {
                 game.hp -= 8.0;
                 game.hitWait = 0.58;
+                PlaySfx(8);
             }
         }
         i++;
@@ -624,6 +754,10 @@ U0 GameUpdate(F64 delta) {
             DistanceSquared(game.player.x, game.player.y, crystals[i].x, crystals[i].y) < 900.0) {
             crystals[i].alive = 0;
             game.xp += 1.0;
+            if (game.pickupSoundWait <= 0.0) {
+                PlaySfx(7);
+                game.pickupSoundWait = 0.10;
+            }
             if (game.xp >= game.xpNeed) {
                 game.level += 1;
                 game.levelUp = 1;

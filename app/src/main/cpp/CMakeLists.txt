@@ -24,6 +24,7 @@ endif()
 
 add_library(main SHARED
     sdl_bridge.c
+    aiwnios_game_symbols.c
     "${HOLYC_GAME_SOURCE}"
 )
 

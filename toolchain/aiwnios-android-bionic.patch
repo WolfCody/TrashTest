@@ -19,3 +19,17 @@
 +    endif ()
    endif ()
  endif ()
+--- a/c/platform/dbg_posix.inc
++++ b/c/platform/dbg_posix.inc
+@@ -50,6 +50,9 @@
+ #    if defined(__linux__)
+ #      include <linux/elf.h> //Why do I need this for NT_PRSTATUS
+ #      include <sys/uio.h>
+ #      include <sys/user.h>
+ #    endif
++#    if defined(__ANDROID__) && !defined(PT_CONTINUE)
++#      define PT_CONTINUE PTRACE_CONT
++#    endif
+ #  elif defined(WIN32) || defined(_WIN32) || defined(_WIN64) || defined(WIN64)
+ #    include <windows.h>
+ #    include <errhandlingapi.h>

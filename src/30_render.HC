@@ -139,6 +139,17 @@ U0 DrawMerchant(F64 centerX, F64 centerY) {
 }
 
 U0 DrawWeaponEffects(F64 centerX, F64 centerY) {
+    if (passives[0].level > 0) {
+        F64 shieldRadius = 31.0 + (F64)passives[0].level * 3.0;
+        DrawRing(centerX, centerY, shieldRadius, 100, 190, 255);
+    }
+    if (passives[2].level > 0) {
+        F64 magnetRadius = 30.0 + (F64)passives[2].level * 24.0;
+        DrawRing(centerX, centerY, magnetRadius, 72, 126, 168);
+    }
+    if (game.shieldFlashWait > 0.0) {
+        DrawRing(centerX, centerY, 42.0, 170, 226, 255);
+    }
     if (weapons[1].level > 0) {
         F64 radius = 47.0 + (F64)weapons[1].level * 10.0;
         DrawRing(centerX, centerY, radius, 185, 215, 245);
@@ -206,6 +217,26 @@ U0 DrawWorld() {
     }
     DrawWeaponEffects(centerX, centerY);
     DrawJackPlayer(centerX, centerY);
+}
+
+U0 DrawPassiveStrip() {
+    F64 y = game.screenH - 80.0;
+    F64 gap = 3.0;
+    F64 width = (game.screenW - 6.0 * gap) / 5.0;
+    I64 i = 0;
+    while (i < 5) {
+        if (passives[i].level > 0) {
+            F64 x = gap + (F64)i * (width + gap);
+            PlatformRect(x, y, width, 18.0, 24, 42, 58, 220);
+            if (i == 0) DrawText("SHLD", x + 4.0, y + 4.0, 1.35, 137, 209, 255);
+            else if (i == 1) DrawText("SWFT", x + 4.0, y + 4.0, 1.35, 160, 245, 190);
+            else if (i == 2) DrawText("MAG", x + 4.0, y + 4.0, 1.35, 120, 205, 255);
+            else if (i == 3) DrawText("REGEN", x + 4.0, y + 4.0, 1.35, 171, 245, 174);
+            else DrawText("FORT", x + 4.0, y + 4.0, 1.35, 255, 215, 133);
+            DrawInt(passives[i].level, x + width - 12.0, y + 4.0, 1.35, 255, 255, 255);
+        }
+        i++;
+    }
 }
 
 U0 DrawWeaponStrip() {
@@ -298,6 +329,7 @@ U0 DrawHud() {
     PlatformRect(0.0, xpY, game.screenW * xpRatio, 12.0, 74, 220, 126, 255);
     DrawText("XP", margin, xpY - 16.0, 2.0, 160, 235, 181);
     DrawInt(game.kills, game.screenW - 54.0, xpY - 16.0, 2.0, 190, 203, 222);
+    DrawPassiveStrip();
     DrawWeaponStrip();
 
     if (game.joyActive != 0) {
@@ -353,6 +385,31 @@ U0 DrawShop() {
             DrawText("RING", x + 7.0, cardY + 45.0, 1.8, 255, 145, 91);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(weapons[4].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 6) {
+            DrawText("SHIELD", x + 7.0, cardY + 25.0, 1.7, 137, 209, 255);
+            DrawText("GUARD", x + 7.0, cardY + 45.0, 1.7, 137, 209, 255);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(passives[0].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 7) {
+            DrawText("SWIFT", x + 7.0, cardY + 25.0, 1.7, 160, 245, 190);
+            DrawText("STEP", x + 7.0, cardY + 45.0, 1.7, 160, 245, 190);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(passives[1].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 8) {
+            DrawText("XP", x + 7.0, cardY + 25.0, 1.7, 120, 205, 255);
+            DrawText("MAGNET", x + 7.0, cardY + 45.0, 1.7, 120, 205, 255);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(passives[2].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 9) {
+            DrawText("VITAL", x + 7.0, cardY + 25.0, 1.7, 171, 245, 174);
+            DrawText("BLOOM", x + 7.0, cardY + 45.0, 1.7, 171, 245, 174);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(passives[3].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 10) {
+            DrawText("FORTUNE", x + 7.0, cardY + 25.0, 1.7, 255, 215, 133);
+            DrawText("CHARM", x + 7.0, cardY + 45.0, 1.7, 255, 215, 133);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(passives[4].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
         } else {
             DrawText("HEAL", x + 7.0, cardY + 32.0, 1.8, 147, 245, 172);
             DrawText("35 HP", x + 7.0, cardY + 55.0, 1.8, 147, 245, 172);

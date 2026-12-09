@@ -33,12 +33,32 @@ class Spark {
     F64 vx;
     F64 vy;
     F64 life;
+    I64 damage;
+    I64 weaponType;
     I64 alive;
 };
 
 class Crystal {
     F64 x;
     F64 y;
+    I64 alive;
+};
+
+class WeaponState {
+    I64 level;
+    F64 wait;
+};
+
+class Chest {
+    F64 x;
+    F64 y;
+    I64 alive;
+};
+
+class Merchant {
+    F64 x;
+    F64 y;
+    F64 life;
     I64 alive;
 };
 
@@ -62,13 +82,28 @@ class GameState {
     F64 screenH;
     F64 bossNextTime;
     F64 bossBannerWait;
+    F64 merchantNextTime;
+    F64 chestNextTime;
+    F64 arcFlashWait;
+    F64 flameFlashWait;
+    F64 chestBannerWait;
     I64 level;
     I64 damage;
     I64 kills;
+    I64 coins;
     I64 bossesDefeated;
     I64 joyActive;
     I64 joyPointer;
     I64 levelUp;
     I64 dead;
     I64 bossBannerState;
+    I64 merchantVisits;
+    I64 shopOpen;
+    I64 shopOffer0;
+    I64 shopOffer1;
+    I64 shopOffer2;
+    I64 shopPrice0;
+    I64 shopPrice1;
+    I64 shopPrice2;
+    I64 chestBannerState;
 };

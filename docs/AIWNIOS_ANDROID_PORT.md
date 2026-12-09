@@ -105,3 +105,12 @@ The app now contains `aiwnios_game_symbols.c`, which registers all eleven game `
 A native host smoke test calls each registered wrapper through the same stack-array ABI, checking symbol names, arity, return flags, pointer writes, double bit patterns, colors and audio arguments. The Android build compiles the adapter into `libmain.so`.
 
 **Scope:** this verifies the platform-import ABI adapter and packages it into the existing APK. It does not yet link the Aiwnios archive into `libmain.so`, generate the matching `HCRT2.BIN`, or execute the game boot script through Aiwnios on the device. The production APK remains on the already verified transpiled HolyC path until those runtime steps pass.
+
+
+## Aiwnios static runtime linked into Android libmain.so — 2026-12-09
+
+The Android APK workflow now fetches the pinned Aiwnios source, applies the tested Bionic/embedding adapters, and builds Aiwnios as an AArch64 PIC static library inside the app's native CMake graph. The library is linked into the Android `libmain.so`, and CI inspects the resulting shared object to require both the `AiwniosMain` entry point and `AiwniosRegisterGameSymbols` host callback.
+
+The Android ABI filter is now `arm64-v8a` only because the pinned Aiwnios compiler/runtime target and its generated code are AArch64; keeping a 32-bit ARM APK slice would create a misleading unsupported build.
+
+**Runtime status:** this change proves that the real Aiwnios core and the game's platform-import bridge coexist in the app's Android shared library. The existing SDL `SDL_main` still starts the tested transpiled game by default. The next proof is to create/load the matching ARM64 `HCRT2.BIN` and invoke `AiwniosMain` with `AiwniosGameBoot.HC` inside the app process. This avoids switching the normal game path before the in-process runtime test is complete.

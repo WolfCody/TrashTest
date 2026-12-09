@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'org.libsdl.app'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 23
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs = ['../app/libs/SDL2/android-project/app/src/main/java']
+            res.srcDirs = ['../app/libs/SDL2/android-project/app/src/main/res']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

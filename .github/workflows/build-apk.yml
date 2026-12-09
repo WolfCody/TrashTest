@@ -101,10 +101,15 @@ jobs:
 
       - name: Verify Aiwnios is linked into Android libmain.so
         run: |
-          NATIVE_LIB="$(find app/build/intermediates -type f -name 'libmain.so' | head -n 1)"
+          # Inspect the unstripped CMake linker output, not the stripped copy
+          # that Gradle later packages under intermediates/stripped_native_libs.
+          NATIVE_LIB="$(find app/build/intermediates/cxx -type f -path '*/obj/arm64-v8a/libmain.so' -print -quit)"
           test -n "$NATIVE_LIB"
           test -s "$NATIVE_LIB"
-          nm "$NATIVE_LIB" | tee "$RUNNER_TEMP/libmain-symbols.txt"
+          NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/30.0.16248370}"
+          LLVM_NM="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          test -x "$LLVM_NM"
+          "$LLVM_NM" --defined-only "$NATIVE_LIB" | tee "$RUNNER_TEMP/libmain-symbols.txt"
           grep -q "AiwniosMain" "$RUNNER_TEMP/libmain-symbols.txt"
           grep -q "AiwniosRegisterGameSymbols" "$RUNNER_TEMP/libmain-symbols.txt"
           echo "Aiwnios entrypoint and HolyC platform callback are linked into $NATIVE_LIB"

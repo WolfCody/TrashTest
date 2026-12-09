@@ -13,12 +13,7 @@ I64 randomSeed = 73129;
  * original minor-key arcade cue (D minor / Bb / F / C). */
 U0 PlaySfx(I64 eventId) {
     if (game.audioEnabled == 0) return;
-    if (eventId == 1) {
-        PlatformAudioTone(86, 72, 28, 3);
-    } else if (eventId == 2) {
-        PlatformAudioTone(70, 64, 20, 1);
-        PlatformAudioTone(78, 82, 18, 2);
-    } else if (eventId == 3) {
+    if (eventId == 3) {
         PlatformAudioTone(38, 420, 44, 1);
         PlatformAudioTone(45, 480, 30, 0);
         PlatformAudioTone(50, 500, 24, 2);

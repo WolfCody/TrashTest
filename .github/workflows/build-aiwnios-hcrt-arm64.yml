@@ -109,6 +109,7 @@ jobs:
             echo "target=Linux AArch64"
             echo "hcrt=HCRT2.BIN"
             echo "smoke=AIWNIOS_ARM64_HCRT_SMOKE_OK"
+            echo "game_smoke=AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK"
             echo "smoke_policy=no ERROR or File not found diagnostics"
             cat "$BUILD/hcrt-sha256.txt"
           } > "$BUILD/HCRT-MANIFEST.txt"

@@ -1,10 +1,8 @@
 #include "game_runtime.h"
+#include "aiwnios_game_symbols.h"
 
 #include <stdint.h>
 #include <string.h>
-
-typedef void (*AiwniosRegisterSymbolFn)(
-    char *name, void *function, int64_t arity, int64_t returns_void);
 
 static double ReadF64(const int64_t *arguments, int64_t index)
 {

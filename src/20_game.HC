@@ -685,11 +685,13 @@ U0 ApplyMeteorDamage(F64 targetX, F64 targetY, F64 radius, I64 amount, I64 damag
 
 U0 ApplyChainStrike(F64 targetX, F64 targetY, I64 maxJumps, I64 amount) {
     I64 i = 0;
+    I64 startTarget = -1;
     while (i < 96) {
         chainVisited[i] = 0;
         if (enemies[i].alive != 0 &&
             DistanceSquared(targetX, targetY, enemies[i].x, enemies[i].y) < 1.0) {
             chainVisited[i] = 1;
+            startTarget = i;
         }
         i++;
     }
@@ -697,6 +699,15 @@ U0 ApplyChainStrike(F64 targetX, F64 targetY, I64 maxJumps, I64 amount) {
     chainPoints[0].x = targetX;
     chainPoints[0].y = targetY;
 
+    if (startTarget >= 0) {
+        enemies[startTarget].hp -= (F64)amount;
+        if (enemies[startTarget].hp <= 0.0) {
+            SpawnCrystal(enemies[startTarget].x, enemies[startTarget].y);
+            enemies[startTarget].alive = 0;
+            game.kills += 1;
+            AwardCoins(1);
+        }
+    }
     if (boss.alive != 0 &&
         DistanceSquared(targetX, targetY, boss.x, boss.y) < 42.0 * 42.0) {
         boss.hp -= (F64)(amount * 2);

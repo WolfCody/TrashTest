@@ -61,10 +61,23 @@ jobs:
       - name: Execute a real HolyC file through the generated HCRT
         run: |
           BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
-          cp tests/aiwnios/arm64_hcrt_smoke.HC "$BUILD/arm64_hcrt_smoke.HC"
-          cd "$BUILD"
-          timeout 90s ./aiwnios -c arm64_hcrt_smoke.HC 2>&1 | tee hcrt-smoke.log
-          grep -q "AIWNIOS_ARM64_HCRT_SMOKE_OK" hcrt-smoke.log
+          TEST_ROOT="$RUNNER_TEMP/aiwnios-arm64-testdrive"
+          test -d "$RUNNER_TEMP/Aiwnios/God"
+          test -f "$RUNNER_TEMP/Aiwnios/Src/Headers.HH"
+          mkdir -p "$TEST_ROOT"
+          cp -a "$RUNNER_TEMP/Aiwnios/Src" "$TEST_ROOT/Src"
+          cp -a "$RUNNER_TEMP/Aiwnios/God" "$TEST_ROOT/God"
+          cp "$RUNNER_TEMP/Aiwnios/Src/Headers.HH" "$TEST_ROOT/Headers.HH"
+          cp "$BUILD/HCRT2.BIN" "$TEST_ROOT/HCRT2.BIN"
+          cp "$BUILD/HCRT2.DBG.Z" "$TEST_ROOT/HCRT2.DBG.Z"
+          cp tests/aiwnios/arm64_hcrt_smoke.HC "$TEST_ROOT/arm64_hcrt_smoke.HC"
+          cd "$TEST_ROOT"
+          timeout 90s "$BUILD/aiwnios" -t "$TEST_ROOT" -c arm64_hcrt_smoke.HC 2>&1 | tee "$BUILD/hcrt-smoke.log"
+          grep -q "AIWNIOS_ARM64_HCRT_SMOKE_OK" "$BUILD/hcrt-smoke.log"
+          if grep -Eq "ERROR:|File not found:" "$BUILD/hcrt-smoke.log"; then
+            echo "Aiwnios HCRT smoke reported missing runtime files."
+            exit 1
+          fi
 
       - name: Record HCRT provenance
         run: |

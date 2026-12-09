@@ -17,6 +17,21 @@ if(NOT EXISTS "${SDL2_SOURCE_DIR}/CMakeLists.txt")
 endif()
 add_subdirectory("${SDL2_SOURCE_DIR}" SDL2 EXCLUDE_FROM_ALL)
 
+# Aiwnios is pinned and patched by the APK workflow before Gradle configures
+# this project. Build it as a PIC static library so libmain.so can host the
+# same HolyC runtime instead of shipping a separate Linux executable.
+set(AIWNIOS_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../libs/Aiwnios")
+if(NOT EXISTS "${AIWNIOS_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Aiwnios source is missing. Run the pinned Aiwnios preparation step first.")
+endif()
+
+set(AIWN_BACKEND "MIR" CACHE STRING "Aiwnios code generator" FORCE)
+set(AIWN_LTO OFF CACHE BOOL "Keep Android Aiwnios static runtime link deterministic" FORCE)
+set(AIWN_EMBEDDED_RUNTIME ON CACHE BOOL "Build Aiwnios as an embeddable runtime" FORCE)
+set(BUILD_HCRT OFF CACHE BOOL "Do not run an Android target bootstrap at build time" FORCE)
+set(AIWN_SKIP_BOOTSTRAP ON CACHE BOOL "Do not run an Android target bootstrap at build time" FORCE)
+add_subdirectory("${AIWNIOS_SOURCE_DIR}" Aiwnios EXCLUDE_FROM_ALL)
+
 set(HOLYC_GAME_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../../../build/generated/holyc/game.c")
 if(NOT EXISTS "${HOLYC_GAME_SOURCE}")
     message(FATAL_ERROR "Generated HolyC C file is missing. Run scripts/holyc_lint.py and scripts/holyc_transpile.py first.")
@@ -31,4 +46,7 @@ add_library(main SHARED
 target_include_directories(main PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_compile_definitions(main PRIVATE SDL_MAIN_HANDLED=1)
 target_compile_options(main PRIVATE -Wall -Wextra -Werror=return-type)
-target_link_libraries(main PRIVATE SDL2 SDL2main android log m)
+target_link_libraries(main PRIVATE SDL2 SDL2main android log m aiwnios)
+# Force extraction of the Aiwnios entrypoint from its static archive. The
+# runtime is linked now; the existing SDL_main remains the default boot path.
+target_link_options(main PRIVATE "-Wl,-u,AiwniosMain")

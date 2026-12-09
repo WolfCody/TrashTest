@@ -45,7 +45,6 @@ U0 DrawGrid() {
 
 U0 DrawJackPlayer(F64 centerX, F64 centerY) {
     DrawRing(centerX, centerY + 6.0, 31.0, 48, 67, 91);
-
     PlatformRect(centerX - 18.0, centerY + 8.0, 36.0, 25.0, 2, 3, 7, 255);
     PlatformRect(centerX - 14.0, centerY + 11.0, 28.0, 19.0, 28, 30, 38, 255);
     PlatformRect(centerX - 9.0, centerY + 17.0, 18.0, 13.0, 15, 17, 23, 255);
@@ -62,7 +61,6 @@ U0 DrawJackPlayer(F64 centerX, F64 centerY) {
     PlatformRect(centerX - 22.0, centerY - 30.0, 44.0, 39.0, 1, 2, 5, 255);
     PlatformRect(centerX - 18.0, centerY - 27.0, 36.0, 32.0, 24, 27, 34, 255);
     PlatformRect(centerX - 13.0, centerY - 23.0, 26.0, 24.0, 35, 38, 46, 255);
-
     DrawTriangleOutline(centerX - 14.0, centerY - 28.0, centerX - 5.0, centerY - 38.0,
                         centerX - 2.0, centerY - 24.0, 2, 3, 7);
     DrawTriangleOutline(centerX - 5.0, centerY - 29.0, centerX + 5.0, centerY - 36.0,
@@ -77,12 +75,10 @@ U0 DrawJackPlayer(F64 centerX, F64 centerY) {
     PlatformRect(centerX + 3.0, centerY - 13.0, 9.0, 5.0, 190, 30, 58, 255);
     PlatformRect(centerX - 10.0, centerY - 12.0, 3.0, 2.0, 255, 105, 112, 255);
     PlatformRect(centerX + 5.0, centerY - 12.0, 3.0, 2.0, 255, 105, 112, 255);
-
     PlatformRect(centerX - 8.0, centerY - 1.0, 16.0, 8.0, 63, 66, 74, 255);
     PlatformRect(centerX - 3.0, centerY - 5.0, 6.0, 4.0, 2, 3, 7, 255);
     PlatformRect(centerX + 5.0, centerY + 5.0, 2.0, 5.0, 242, 244, 248, 255);
     PlatformLine(centerX - 4.0, centerY + 9.0, centerX + 4.0, centerY + 9.0, 4, 5, 9, 255);
-
     PlatformLine(centerX - 8.0, centerY + 21.0, centerX, centerY + 25.0, 170, 28, 51, 255);
     PlatformLine(centerX, centerY + 25.0, centerX + 8.0, centerY + 21.0, 170, 28, 51, 255);
 }
@@ -92,7 +88,6 @@ U0 DrawBoss(F64 centerX, F64 centerY) {
     F64 x = centerX + boss.x - game.player.x;
     F64 y = centerY + boss.y - game.player.y;
     if (x < -70.0 || x > game.screenW + 70.0 || y < -70.0 || y > game.screenH + 70.0) return;
-
     U8 cr = 210;
     U8 cg = 62;
     U8 cb = 76;
@@ -105,23 +100,62 @@ U0 DrawBoss(F64 centerX, F64 centerY) {
         cg = 151;
         cb = 55;
     }
-
     DrawRing(x, y, 39.0, cr, cg, cb);
-    if (boss.pulseLife > 0.0) {
-        DrawRing(x, y, boss.pulseRadius, 255, 98, 118);
-    }
+    if (boss.pulseLife > 0.0) DrawRing(x, y, boss.pulseRadius, 255, 98, 118);
     PlatformRect(x - 27.0, y - 25.0, 54.0, 50.0, 2, 3, 7, 255);
     PlatformRect(x - 22.0, y - 20.0, 44.0, 40.0, cr, cg, cb, 255);
     PlatformRect(x - 14.0, y - 12.0, 28.0, 24.0, 38, 23, 34, 255);
-    DrawTriangleOutline(x - 17.0, y - 14.0, x - 27.0, y - 34.0,
-                        x - 5.0, y - 22.0, 2, 3, 7);
-    DrawTriangleOutline(x + 17.0, y - 14.0, x + 27.0, y - 34.0,
-                        x + 5.0, y - 22.0, 2, 3, 7);
+    DrawTriangleOutline(x - 17.0, y - 14.0, x - 27.0, y - 34.0, x - 5.0, y - 22.0, 2, 3, 7);
+    DrawTriangleOutline(x + 17.0, y - 14.0, x + 27.0, y - 34.0, x + 5.0, y - 22.0, 2, 3, 7);
     PlatformRect(x - 13.0, y - 5.0, 8.0, 5.0, 255, 217, 120, 255);
     PlatformRect(x + 5.0, y - 5.0, 8.0, 5.0, 255, 217, 120, 255);
     PlatformRect(x - 5.0, y + 7.0, 10.0, 6.0, 5, 5, 9, 255);
-    if (boss.enraged != 0) {
-        DrawRing(x, y, 47.0, 255, 35, 66);
+    if (boss.enraged != 0) DrawRing(x, y, 47.0, 255, 35, 66);
+}
+
+U0 DrawChest(F64 centerX, F64 centerY, F64 worldX, F64 worldY) {
+    F64 x = centerX + worldX - game.player.x;
+    F64 y = centerY + worldY - game.player.y;
+    if (x < -24.0 || x > game.screenW + 24.0 || y < -24.0 || y > game.screenH + 24.0) return;
+    DrawRing(x, y, 19.0, 255, 196, 78);
+    PlatformRect(x - 14.0, y - 7.0, 28.0, 18.0, 89, 47, 22, 255);
+    PlatformRect(x - 15.0, y - 12.0, 30.0, 9.0, 232, 172, 65, 255);
+    PlatformRect(x - 3.0, y - 8.0, 6.0, 17.0, 255, 224, 139, 255);
+    PlatformRect(x - 2.0, y - 4.0, 4.0, 5.0, 75, 49, 25, 255);
+}
+
+U0 DrawMerchant(F64 centerX, F64 centerY) {
+    if (merchant.alive == 0) return;
+    F64 x = centerX + merchant.x - game.player.x;
+    F64 y = centerY + merchant.y - game.player.y;
+    if (x < -36.0 || x > game.screenW + 36.0 || y < -42.0 || y > game.screenH + 42.0) return;
+    DrawRing(x, y + 4.0, 25.0, 215, 178, 101);
+    PlatformRect(x - 14.0, y - 11.0, 28.0, 34.0, 32, 74, 67, 255);
+    PlatformRect(x - 18.0, y - 20.0, 36.0, 13.0, 91, 59, 35, 255);
+    PlatformRect(x - 11.0, y - 29.0, 22.0, 18.0, 185, 139, 101, 255);
+    PlatformRect(x - 7.0, y - 23.0, 4.0, 3.0, 18, 20, 27, 255);
+    PlatformRect(x + 3.0, y - 23.0, 4.0, 3.0, 18, 20, 27, 255);
+    PlatformLine(x - 8.0, y + 4.0, x + 8.0, y + 4.0, 20, 33, 34, 255);
+}
+
+U0 DrawWeaponEffects(F64 centerX, F64 centerY) {
+    if (weapons[1].level > 0) {
+        F64 radius = 47.0 + (F64)weapons[1].level * 10.0;
+        DrawRing(centerX, centerY, radius, 185, 215, 245);
+        I64 blade = 0;
+        while (blade < 4 + weapons[1].level) {
+            F64 angle = game.elapsed * 3.2 + (F64)blade * 6.28318530718 / (4.0 + (F64)weapons[1].level);
+            DrawDiamond(centerX + cos(angle) * radius, centerY + sin(angle) * radius, 7.0, 220, 235, 255);
+            blade++;
+        }
+    }
+    if (game.arcFlashWait > 0.0) {
+        F64 radius = 128.0 + (F64)weapons[2].level * 15.0;
+        DrawRing(centerX, centerY, radius, 90, 190, 255);
+    }
+    if (game.flameFlashWait > 0.0) {
+        F64 radius = 86.0 + (F64)weapons[4].level * 13.0;
+        DrawRing(centerX, centerY, radius, 255, 124, 65);
     }
 }
 
@@ -139,6 +173,11 @@ U0 DrawWorld() {
         }
         i++;
     }
+    i = 0;
+    while (i < 8) {
+        if (chests[i].alive != 0) DrawChest(centerX, centerY, chests[i].x, chests[i].y);
+        i++;
+    }
 
     i = 0;
     while (i < 96) {
@@ -152,19 +191,41 @@ U0 DrawWorld() {
         }
         i++;
     }
-
+    DrawMerchant(centerX, centerY);
     DrawBoss(centerX, centerY);
 
     i = 0;
-    while (i < 64) {
+    while (i < 96) {
         if (sparks[i].alive != 0) {
             F64 x = centerX + sparks[i].x - game.player.x;
             F64 y = centerY + sparks[i].y - game.player.y;
-            PlatformRect(x - 4.0, y - 4.0, 8.0, 8.0, 112, 218, 255, 255);
+            if (sparks[i].weaponType == 3) PlatformRect(x - 3.0, y - 3.0, 6.0, 6.0, 255, 178, 86, 255);
+            else PlatformRect(x - 4.0, y - 4.0, 8.0, 8.0, 112, 218, 255, 255);
         }
         i++;
     }
+    DrawWeaponEffects(centerX, centerY);
     DrawJackPlayer(centerX, centerY);
+}
+
+U0 DrawWeaponStrip() {
+    F64 y = game.screenH - 54.0;
+    F64 gap = 3.0;
+    F64 width = (game.screenW - 6.0 * gap) / 5.0;
+    I64 i = 0;
+    while (i < 5) {
+        if (weapons[i].level > 0) {
+            F64 x = gap + (F64)i * (width + gap);
+            PlatformRect(x, y, width, 22.0, 24, 34, 48, 230);
+            if (i == 0) DrawText("BOLT", x + 4.0, y + 5.0, 1.5, 130, 222, 255);
+            else if (i == 1) DrawText("ORB", x + 4.0, y + 5.0, 1.5, 204, 225, 255);
+            else if (i == 2) DrawText("ARC", x + 4.0, y + 5.0, 1.5, 120, 205, 255);
+            else if (i == 3) DrawText("SHARD", x + 4.0, y + 5.0, 1.5, 255, 190, 104);
+            else DrawText("FLAME", x + 4.0, y + 5.0, 1.5, 255, 143, 89);
+            DrawInt(weapons[i].level, x + width - 13.0, y + 5.0, 1.5, 255, 255, 255);
+        }
+        i++;
+    }
 }
 
 U0 DrawHud() {
@@ -176,6 +237,8 @@ U0 DrawHud() {
     DrawText("HP", margin, margin + 19.0, 2.2, 238, 241, 250);
     DrawText("LV", margin + barWidth + 12.0, margin + 1.0, 2.2, 160, 180, 205);
     DrawInt(game.level, margin + barWidth + 42.0, margin + 1.0, 2.2, 255, 255, 255);
+    DrawText("COIN", margin, margin + 35.0, 1.8, 255, 205, 105);
+    DrawInt(game.coins, margin + 38.0, margin + 35.0, 1.8, 255, 230, 165);
 
     I64 minutes = (I64)(game.elapsed / 60.0);
     I64 seconds = (I64)game.elapsed - minutes * 60;
@@ -190,14 +253,14 @@ U0 DrawHud() {
     }
 
     if (boss.alive != 0) {
-        if (boss.type == 0) DrawText("SCRAP TITAN", margin, margin + 43.0, 2.0, 255, 132, 139);
-        else if (boss.type == 1) DrawText("ASH STALKER", margin, margin + 43.0, 2.0, 207, 151, 255);
-        else DrawText("IRON WARDEN", margin, margin + 43.0, 2.0, 255, 196, 104);
+        if (boss.type == 0) DrawText("SCRAP TITAN", margin, margin + 62.0, 2.0, 255, 132, 139);
+        else if (boss.type == 1) DrawText("ASH STALKER", margin, margin + 62.0, 2.0, 207, 151, 255);
+        else DrawText("IRON WARDEN", margin, margin + 62.0, 2.0, 255, 196, 104);
         F64 bossRatio = Clamp(boss.hp / boss.maxHp, 0.0, 1.0);
         F64 bossBarWidth = game.screenW - margin * 2.0;
-        PlatformRect(margin, margin + 60.0, bossBarWidth, 9.0, 45, 29, 39, 255);
-        PlatformRect(margin, margin + 60.0, bossBarWidth * bossRatio, 9.0, 210, 55, 79, 255);
-        if (boss.enraged != 0) DrawText("ENRAGED", game.screenW - 92.0, margin + 42.0, 1.8, 255, 80, 96);
+        PlatformRect(margin, margin + 79.0, bossBarWidth, 9.0, 45, 29, 39, 255);
+        PlatformRect(margin, margin + 79.0, bossBarWidth * bossRatio, 9.0, 210, 55, 79, 255);
+        if (boss.enraged != 0) DrawText("ENRAGED", game.screenW - 92.0, margin + 61.0, 1.8, 255, 80, 96);
     } else {
         F64 bossWait = game.bossNextTime - game.elapsed;
         if (bossWait > 0.0 && bossWait <= 3.5) {
@@ -205,16 +268,28 @@ U0 DrawHud() {
         }
     }
 
+    if (merchant.alive != 0 &&
+        DistanceSquared(game.player.x, game.player.y, merchant.x, merchant.y) < 190.0 * 190.0) {
+        PlatformRect(game.screenW - 112.0, margin + 34.0, 96.0, 28.0, 100, 74, 38, 245);
+        DrawText("SHOP", game.screenW - 88.0, margin + 42.0, 2.0, 255, 229, 166);
+    }
+
     if (game.bossBannerWait > 0.0 && game.bossBannerState != 0) {
         F64 bannerY = game.screenH * 0.19;
         PlatformRect(game.screenW * 0.5 - 112.0, bannerY - 8.0, 224.0, 31.0, 9, 11, 19, 225);
-        if (game.bossBannerState == 1) {
-            DrawText("BOSS INCOMING", game.screenW * 0.5 - 54.0, bannerY, 2.0, 255, 112, 126);
-        } else if (game.bossBannerState == 2) {
-            DrawText("BOSS DEFEATED", game.screenW * 0.5 - 54.0, bannerY, 2.0, 145, 255, 177);
-        } else if (game.bossBannerState == 3) {
-            DrawText("BOSS ENRAGED", game.screenW * 0.5 - 52.0, bannerY, 2.0, 255, 76, 93);
-        }
+        if (game.bossBannerState == 1) DrawText("BOSS INCOMING", game.screenW * 0.5 - 54.0, bannerY, 2.0, 255, 112, 126);
+        else if (game.bossBannerState == 2) DrawText("BOSS DEFEATED", game.screenW * 0.5 - 54.0, bannerY, 2.0, 145, 255, 177);
+        else if (game.bossBannerState == 3) DrawText("BOSS ENRAGED", game.screenW * 0.5 - 52.0, bannerY, 2.0, 255, 76, 93);
+    }
+
+    if (game.chestBannerWait > 0.0) {
+        F64 bannerY = game.screenH * 0.28;
+        PlatformRect(game.screenW * 0.5 - 100.0, bannerY - 8.0, 200.0, 40.0, 15, 13, 20, 230);
+        DrawText("CHEST OPENED", game.screenW * 0.5 - 52.0, bannerY, 1.8, 255, 216, 130);
+        if (game.chestBannerState == 1) DrawText("ORBIT BLADES", game.screenW * 0.5 - 48.0, bannerY + 19.0, 1.6, 206, 229, 255);
+        else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, bannerY + 19.0, 1.6, 120, 205, 255);
+        else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, bannerY + 19.0, 1.6, 255, 190, 104);
+        else DrawText("FLAME RING", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 255, 143, 89);
     }
 
     F64 xpRatio = Clamp(game.xp / game.xpNeed, 0.0, 1.0);
@@ -223,6 +298,7 @@ U0 DrawHud() {
     PlatformRect(0.0, xpY, game.screenW * xpRatio, 12.0, 74, 220, 126, 255);
     DrawText("XP", margin, xpY - 16.0, 2.0, 160, 235, 181);
     DrawInt(game.kills, game.screenW - 54.0, xpY - 16.0, 2.0, 190, 203, 222);
+    DrawWeaponStrip();
 
     if (game.joyActive != 0) {
         F64 knobX = game.joyBaseX + game.joyX * 48.0;
@@ -231,6 +307,61 @@ U0 DrawHud() {
         DrawRing(knobX, knobY, 22.0, 178, 210, 245);
         PlatformRect(knobX - 5.0, knobY - 5.0, 10.0, 10.0, 158, 207, 255, 230);
     }
+}
+
+U0 DrawShop() {
+    PlatformRect(0.0, 0.0, game.screenW, game.screenH, 4, 7, 13, 238);
+    DrawText("TRADER", game.screenW * 0.5 - 42.0, game.screenH * 0.20, 3.6, 255, 224, 166);
+    DrawText("COINS", game.screenW * 0.5 - 38.0, game.screenH * 0.28, 2.0, 174, 190, 210);
+    DrawInt(game.coins, game.screenW * 0.5 + 22.0, game.screenH * 0.28, 2.0, 255, 230, 165);
+    DrawText("CLOSE", game.screenW - 60.0, 18.0, 1.6, 210, 220, 235);
+    F64 gap = 8.0;
+    F64 cardY = game.screenH * 0.40;
+    F64 cardH = game.screenH * 0.39;
+    F64 cardW = (game.screenW - 4.0 * gap) / 3.0;
+    I64 i = 0;
+    while (i < 3) {
+        F64 x = gap + (F64)i * (cardW + gap);
+        I64 item = game.shopOffer0;
+        I64 price = game.shopPrice0;
+        if (i == 1) {
+            item = game.shopOffer1;
+            price = game.shopPrice1;
+        } else if (i == 2) {
+            item = game.shopOffer2;
+            price = game.shopPrice2;
+        }
+        PlatformRect(x, cardY, cardW, cardH, 26, 37, 53, 255);
+        PlatformRect(x, cardY, cardW, 5.0, 214, 168, 91, 255);
+        if (item == 1) {
+            DrawText("ORBIT", x + 7.0, cardY + 25.0, 1.8, 205, 226, 255);
+            DrawText("BLADES", x + 7.0, cardY + 45.0, 1.8, 205, 226, 255);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[1].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 2) {
+            DrawText("ARC", x + 7.0, cardY + 25.0, 1.8, 128, 207, 255);
+            DrawText("PULSE", x + 7.0, cardY + 45.0, 1.8, 128, 207, 255);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[2].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 3) {
+            DrawText("SHARD", x + 7.0, cardY + 25.0, 1.8, 255, 197, 115);
+            DrawText("BURST", x + 7.0, cardY + 45.0, 1.8, 255, 197, 115);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[3].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 4) {
+            DrawText("FLAME", x + 7.0, cardY + 25.0, 1.8, 255, 145, 91);
+            DrawText("RING", x + 7.0, cardY + 45.0, 1.8, 255, 145, 91);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[4].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else {
+            DrawText("HEAL", x + 7.0, cardY + 32.0, 1.8, 147, 245, 172);
+            DrawText("35 HP", x + 7.0, cardY + 55.0, 1.8, 147, 245, 172);
+        }
+        DrawText("COST", x + 7.0, cardY + cardH - 48.0, 1.4, 172, 190, 213);
+        DrawInt(price, x + 7.0, cardY + cardH - 27.0, 2.0, 255, 229, 164);
+        i++;
+    }
+    DrawText("TAP AN OFFER", game.screenW * 0.5 - 55.0, cardY + cardH + 22.0, 1.8, 190, 205, 225);
 }
 
 U0 DrawLevelChoice() {
@@ -275,8 +406,14 @@ U0 GameRender() {
     PlatformClear(9, 13, 22, 255);
     DrawGrid;
     DrawWorld;
-    DrawHud;
-    if (game.levelUp != 0) DrawLevelChoice;
-    if (game.dead != 0) DrawGameOver;
+    if (game.dead != 0) {
+        DrawGameOver;
+    } else if (game.shopOpen != 0) {
+        DrawShop;
+    } else if (game.levelUp != 0) {
+        DrawLevelChoice;
+    } else {
+        DrawHud;
+    }
     PlatformPresent;
 }

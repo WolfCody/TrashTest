@@ -1,0 +1,112 @@
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+
+/* Include the exact generated translation unit so the test exercises the
+ * same transpiled game code that the Android APK links. */
+#include "../app/build/generated/holyc/game.c"
+
+void HC_Print(const char *message) { (void)message; }
+int64_t PlatformStart(void) { return 1; }
+void PlatformShutdown(void) {}
+void PlatformPresent(void) {}
+double PlatformWidth(void) { return 480.0; }
+double PlatformHeight(void) { return 800.0; }
+int64_t PlatformTicksMs(void) { return 0; }
+int64_t PlatformPollEvent(int64_t *kind, int64_t *pointer, double *x, double *y)
+{
+    (void)kind; (void)pointer; (void)x; (void)y;
+    return 0;
+}
+void PlatformClear(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+{
+    (void)r; (void)g; (void)b; (void)a;
+}
+void PlatformRect(double x, double y, double w, double h,
+                  uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+{
+    (void)x; (void)y; (void)w; (void)h; (void)r; (void)g; (void)b; (void)a;
+}
+void PlatformLine(double x1, double y1, double x2, double y2,
+                  uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+{
+    (void)x1; (void)y1; (void)x2; (void)y2; (void)r; (void)g; (void)b; (void)a;
+}
+
+int main(void)
+{
+    GameInit();
+    assert(game.level == 1);
+    assert(game.hp == 100.0);
+    assert(weapons[0].level == 1);
+
+    /* The basic auto-weapon must kill a nearby enemy and award XP/coins. */
+    GameReset();
+    game.spawnWait = 1000.0;
+    game.attackWait = 0.0;
+    SpawnEnemy(1.0, 0.0, 10.0);
+    enemies[0].x = 10.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 1.0;
+    enemies[0].speed = 0.0;
+    GameUpdate(0.016);
+    assert(game.kills == 1);
+    assert(game.coins == 1);
+    assert(game.xp == 1.0);
+
+    /* Chest pickup is proximity-based and grants a weapon plus currency. */
+    GameReset();
+    SpawnChest(0.0, 0.0);
+    UpdateChests();
+    assert(chests[0].alive == 0);
+    assert(game.coins >= 8);
+    assert(weapons[1].level + weapons[2].level +
+           weapons[3].level + weapons[4].level >= 1);
+
+    /* Trader button opens the shop; buying an offer consumes coins and closes it. */
+    GameReset();
+    game.coins = 100;
+    merchant.alive = 1;
+    merchant.x = 90.0;
+    merchant.y = 0.0;
+    GameHandleInput(1, -1, game.screenW - 12.0, 60.0);
+    assert(game.shopOpen == 1);
+    GameHandleInput(1, -1, 50.0, 500.0);
+    assert(game.shopOpen == 0);
+    assert(game.coins < 100);
+    assert(weapons[1].level == 1);
+
+    /* Area weapons share the real collision/damage path with boss rewards. */
+    GameReset();
+    SpawnEnemy(1.0, 0.0, 25.0);
+    enemies[0].x = 25.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 1.0;
+    ApplyAreaDamage(70.0, 3, 0);
+    assert(game.kills == 1);
+    boss.alive = 1;
+    boss.x = 0.0;
+    boss.y = 0.0;
+    boss.hp = 1.0;
+    boss.maxHp = 20.0;
+    ApplyAreaDamage(70.0, 3, 1);
+    assert(boss.alive == 0);
+    assert(game.bossesDefeated == 1);
+    assert(game.coins >= 14);
+
+    /* Shop pause freezes simulation time and cannot advance the world. */
+    GameReset();
+    game.elapsed = 42.0;
+    game.shopOpen = 1;
+    GameUpdate(0.5);
+    assert(game.elapsed == 42.0);
+
+    /* Timed boss encounter must spawn without requiring a screen interaction. */
+    GameReset();
+    game.elapsed = 60.0;
+    GameUpdate(0.01);
+    assert(boss.alive == 1);
+
+    puts("Native HolyC gameplay smoke test passed.");
+    return 0;
+}

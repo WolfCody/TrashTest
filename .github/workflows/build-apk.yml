@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-apk-\${{ github.ref }}
+  group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -52,7 +52,7 @@ jobs:
       - name: Download pinned SDL2 Android sources
         run: bash scripts/prepare_sdl2.sh
 
-      - name: Test HolyC transpiler
+      - name: Test HolyC transpiler and gameplay rules
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
       - name: HolyC language guard
@@ -60,6 +60,13 @@ jobs:
 
       - name: Transpile HolyC to C
         run: python3 scripts/holyc_transpile.py --src src --out app/build/generated/holyc/game.c
+
+      - name: Execute transpiled game logic on host
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror=return-type \
+            -Iapp/src/main/cpp -Ilibs/SDL2/include \
+            scripts/native_game_smoke.c -lm -o /tmp/trash-survivors-smoke
+          /tmp/trash-survivors-smoke
 
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug

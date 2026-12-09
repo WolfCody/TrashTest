@@ -39,16 +39,48 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("boss.pulseRadius += 205.0 * delta", self.game)
         self.assertIn("game.bossNextTime = game.elapsed + 75.0", self.game)
 
-    def test_auto_attack_can_target_and_damage_boss(self) -> None:
-        self.assertIn("I64 targetBoss = 0", self.game)
-        self.assertIn("targetX = boss.x", self.game)
-        self.assertIn("boss.hp -= (F64)game.damage", self.game)
+    def test_boss_defeat_creates_treasure_and_rewards(self) -> None:
         self.assertIn("U0 DefeatBoss()", self.game)
-
-    def test_boss_reward_and_defeat_feedback_exist(self) -> None:
+        self.assertIn("SpawnChest(boss.x, boss.y)", self.game)
         self.assertIn("game.bossesDefeated += 1", self.game)
+        self.assertIn("game.coins += 14", self.game)
         self.assertIn("while (drop < 8)", self.game)
-        self.assertIn('DrawText("BOSS DEFEATED"', self.render)
+
+    def test_five_weapon_types_have_distinct_combat_paths(self) -> None:
+        self.assertIn("WeaponState weapons[5]", self.game)
+        self.assertIn("FireSpark(targetX, targetY, 560.0, 0, game.damage)", self.game)
+        self.assertIn("ApplyAreaDamage(48.0", self.game)
+        self.assertIn("ApplyAreaDamage(128.0", self.game)
+        self.assertIn("FireSparkAngle(angle + offset", self.game)
+        self.assertIn("ApplyAreaDamage(86.0", self.game)
+        for name in ("BOLT", "ORB", "ARC", "SHARD", "FLAME"):
+            self.assertIn(f'DrawText("{name}"', self.render)
+
+    def test_weapon_upgrades_are_bounded(self) -> None:
+        self.assertIn("if (weapons[weaponId].level < 5)", self.game)
+        self.assertIn("weapons[weaponId].level += 1", self.game)
+        self.assertIn("weapons[3].level > 0", self.game)
+
+    def test_chests_spawn_from_bosses_and_timer_and_auto_open(self) -> None:
+        self.assertIn("Chest chests[8]", self.game)
+        self.assertIn("game.chestNextTime = 70.0", self.game)
+        self.assertIn("SpawnChestNearPlayer", self.game)
+        self.assertIn("U0 OpenChest(I64 slot)", self.game)
+        self.assertIn("GrantWeapon(weaponId)", self.game)
+        self.assertIn("U0 UpdateChests()", self.game)
+
+    def test_trader_has_rotation_prices_and_purchase_validation(self) -> None:
+        self.assertIn("U0 SpawnMerchant()", self.game)
+        self.assertIn("U0 BuildShopOffers()", self.game)
+        self.assertIn("U0 PurchaseShopOffer(I64 choice)", self.game)
+        self.assertIn("if (game.coins < price) return", self.game)
+        self.assertIn("game.shopOpen = 1", self.game)
+        self.assertIn("DrawShop", self.render)
+        self.assertIn('DrawText("SHOP"', self.render)
+
+    def test_enemy_kills_award_currency(self) -> None:
+        self.assertIn("game.coins += 1", self.game)
+        self.assertIn("DrawInt(game.coins", self.render)
 
     def test_jack_player_sprite_is_drawn_from_holyc_primitives(self) -> None:
         self.assertIn("U0 DrawJackPlayer", self.render)
@@ -60,9 +92,12 @@ class HolyCGameFeatureTests(unittest.TestCase):
     def test_all_gameplay_and_sprite_sources_transpile_together(self) -> None:
         generated = transpile(self.all_source)
         self.assertIn("typedef struct BossState", generated)
+        self.assertIn("typedef struct WeaponState", generated)
         self.assertIn("void SpawnBoss(void);", generated)
+        self.assertIn("void UpdateWeapons(double delta", generated)
         self.assertIn("void DrawJackPlayer(double centerX, double centerY);", generated)
-        self.assertIn("boss.hp -= (double)game.damage", generated)
+        self.assertIn("boss.hp -= (double)sparks[i].damage", generated)
+        self.assertIn("void DrawShop(void);", generated)
 
 
 if __name__ == "__main__":

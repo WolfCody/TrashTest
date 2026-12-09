@@ -1,0 +1,152 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0000000..0000000 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -7,6 +7,14 @@ option(BUILD_HCRT "Build kernel" ON)
+ # backtrace rather than dying silently.  OFF gives the plain `aiwnios -b`.
+ option(AIWN_BOOT_DEBUG "Run the bootstrap with -db" ON)
+ 
++option(AIWN_EMBEDDED_RUNTIME "Build Aiwnios as an embeddable Android runtime library" OFF)
++if (AIWN_EMBEDDED_RUNTIME)
++  # A cross build must never try to execute a target binary as a host custom
++  # command. The app links the runtime library and supplies its own entrypoint.
++  set(BUILD_HCRT OFF CACHE BOOL "Do not run target bootstrap during cross-build" FORCE)
++  set(AIWN_SKIP_BOOTSTRAP ON CACHE BOOL "Do not run target bootstrap during cross-build" FORCE)
++  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
++endif ()
++
+ if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
+   message(FATAL_ERROR "MAY NOT BUILD FROM ROOT")
+ endif ()
+@@ -380,7 +388,13 @@ else ()
+-  find_package(SDL2 REQUIRED)
++  if (AIWN_EMBEDDED_RUNTIME AND TARGET SDL2)
++    # The Android host application already added SDL2 as a CMake subdirectory.
++    # Give upstream Aiwnios the imported target name it expects.
++    if (NOT TARGET SDL2::SDL2)
++      add_library(SDL2::SDL2 ALIAS SDL2)
++    endif ()
++    set(SDL2_FOUND TRUE)
++    set(SDL2_INCLUDE_DIRS "${SDL2_SOURCE_DIR}/include")
++  else ()
++    find_package(SDL2 REQUIRED)
++  endif ()
+   if (NOT SDL2_FOUND)
+     message(FATAL_ERROR "Please install SDL2")
+   endif ()
+diff --git a/c/CMakeLists.txt b/c/CMakeLists.txt
+index 0000000..0000000 100644
+--- a/c/CMakeLists.txt
++++ b/c/CMakeLists.txt
+@@ -95,7 +95,13 @@ set(C_SOURCES
+ # the CL_* contract is consumed by both the MIR and Cranelift backends,
+ # so cl_bridge.c is not x86-only.
+ list(APPEND C_SOURCES cl_bridge.c)
+ 
+-add_executable(aiwnios ${C_SOURCES})
++if (AIWN_EMBEDDED_RUNTIME)
++  add_library(aiwnios STATIC ${C_SOURCES})
++  target_compile_definitions(aiwnios PRIVATE AIWN_EMBEDDED_RUNTIME=1 main=AiwniosMain)
++  set_target_properties(aiwnios PROPERTIES POSITION_INDEPENDENT_CODE ON)
++else ()
++  add_executable(aiwnios ${C_SOURCES})
++endif ()
+ target_compile_options(aiwnios PRIVATE -Wstrict-prototypes -Werror-implicit-function-declaration -fno-exceptions)
+ set(COMP_OPTS
+diff --git a/c/main.c b/c/main.c
+index 0000000..0000000 100644
+--- a/c/main.c
++++ b/c/main.c
+@@ -149,6 +149,12 @@ static void ExitAiwnios(int64_t *);
+ static void PrsAddSymbolImpl(char *name, void *ptr, int64_t arity, int64_t ret_void) {
+   PrsBindCSymbol(name, (int64_t (*)(int64_t *))ptr, arity);
+ #if defined(__EMSCRIPTEN__)
+   AiwnWasmRegisterCImport(ptr, name, arity, 0, ret_void);
+ #endif
+ }
++#if defined(AIWN_EMBEDDED_RUNTIME)
++extern void AiwniosRegisterGameSymbols(
++    void (*register_symbol)(char *, void *, int64_t, int64_t));
++static int aiwnios_game_symbols_registered;
++#endif
+ /* The wasm FFI trampoline must call each STK_* wrapper through a function
+  * pointer with the *exact* wasm signature: a void-returning wrapper called as
+  * i64-returning traps with "function signature mismatch".  Capture the real
+@@ -1877,6 +1883,12 @@ static void BootAiwnios(char *bootstrap_text) {
+     PrsAddSymbol("IsCmdLineMode2", STK_IsCmdLineMode2, 0); // Sexy text mode
+     PrsAddSymbol("TermSize", STK_TermSize, 2);
+     PrsAddSymbol("AIWNIOS_SetCaptureMouse", STK_SetCaptureMouse, 1);
+     PrsAddSymbol("CSPRNG", STK_CSPRNG, 2);
++#if defined(AIWN_EMBEDDED_RUNTIME)
++    if (!aiwnios_game_symbols_registered) {
++      AiwniosRegisterGameSymbols(PrsAddSymbolImpl);
++      aiwnios_game_symbols_registered = 1;
++    }
++#endif
+   }
+   CmpCtrlDel(ccmp);
+   LexerDel(lex);
+@@ -1951,6 +1963,11 @@ static void Boot(int64_t *dummy __attribute__((unused))) {
+ #define BOOTSTRAP_FMT                                                          \
+   "#define TARGET_%s 1\n"                                                      \
+   "#define lastclass \"U8\"\n"                                                 \
+   "#define public \n"                                                          \
+   "#define IMPORT_AIWNIOS_SYMS 1\n"                                            \
+   "#define TEXT_MODE 1\n"                                                      \
+   "#define BOOTSTRAP 1\n" AIWN_SLAB_BOOTSTRAP_LINE                             \
++  AIWN_EMBEDDED_HC_LINE                                                         \
+   "#define PAUSE %s\n" /*bootstrap has no asm; wasm calls the runtime hint*/  \
+   "#define HOST_ABI '%s'\n"                                                    \
+   "%s\n"                                                                       \
+   "#include \"Src/FULL_PACKAGE.HC\";;\n"
+@@ -1900,6 +1917,12 @@ static void Boot(int64_t *dummy __attribute__((unused))) {
+   char *host_abi;
+@@
+   if (arg_bootstrap_bin->count) {
+@@
+ }
++#if defined(AIWN_EMBEDDED_RUNTIME)
++#define AIWN_EMBEDDED_HC_LINE "#define AIWN_EMBEDDED_RUNTIME 1\n"
++#else
++#define AIWN_EMBEDDED_HC_LINE ""
++#endif
+ static char *loaded_hcrt, *loaded_hcrt_ptr = NULL;
+ static void Boot(int64_t *dummy __attribute__((unused))) {
+@@ -2049,6 +2072,10 @@ static void AiwniosBye() {
+     fflush(NULL);
++#if defined(AIWN_EMBEDDED_RUNTIME)
++    return; /* SDLActivity owns the process lifetime. */
++#else
+     _Exit((int)quit_code);
++#endif
+ #endif
+   }
+ }
+@@ -2060,6 +2087,10 @@ static void ExitAiwnios(int64_t *stk) {
+   quit = 1, quit_code = stk[0];
+   if (arg_cmd_line->count || arg_bootstrap_bin->count) {
++#if defined(AIWN_EMBEDDED_RUNTIME)
++    return; /* Return to the embedding host instead of exiting the Android process. */
++#else
+     AiwniosBye();
+@@
+     exit(stk[0]);
++#endif
+   } else {
+     SDL_QuitEvent qev;
+diff --git a/Src/FULL_PACKAGE.HC b/Src/FULL_PACKAGE.HC
+index 0000000..0000000 100644
+--- a/Src/FULL_PACKAGE.HC
++++ b/Src/FULL_PACKAGE.HC
+@@ -488,6 +488,11 @@ U0 CmdLine(I64) {
+   if (CmdLineBootFileCnt)
+     ExePrint2("Exit;\n");
++#ifdef AIWN_EMBEDDED_RUNTIME
++  if (CmdLineBootFileCnt) {
++    Fs->task_end_cb=NULL;
++    return;
++  }
++#endif
+   Fs->task_end_cb=NULL;
+ //
+ //  Properly handle __CMD_LINE__

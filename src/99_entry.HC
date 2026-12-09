@@ -1,3 +1,5 @@
+U0 GameShutdown();
+
 I64 GameMain(I64 argc, U8 **argv) {
     if (PlatformStart == 0) return 1;
     GameInit;

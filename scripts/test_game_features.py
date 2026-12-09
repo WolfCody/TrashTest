@@ -108,6 +108,14 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("190, 30, 58", self.render)
         self.assertIn("255, 105, 112", self.render)
 
+    def test_game_uses_native_holyc_math_api_names(self) -> None:
+        for name in ("Sqrt(", "Cos(", "Sin(", "Arg("):
+            self.assertIn(name, self.game)
+        for name in ("sqrt(", "cos(", "sin(", "atan2(", "fmod("):
+            self.assertNotIn(name, self.game + self.render)
+        self.assertIn("Floor(offsetX / spacing)", self.render)
+        self.assertIn("Floor(offsetY / spacing)", self.render)
+
     def test_original_music_and_event_sounds_are_scheduled_in_holyc(self) -> None:
         self.assertIn("U0 MusicStep()", self.game)
         self.assertIn("U0 UpdateMusic(F64 delta)", self.game)

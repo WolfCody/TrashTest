@@ -1,51 +1,59 @@
 # Trash Survivors — HolyC Android Prototype
 
-A touch-controlled 2D top-down survival game for Android. Game state, combat, progression, boss AI, player character drawing and all in-game UI are authored in HolyC-style `.HC` files. A small documented HolyC-subset transpiler converts those files to C before the Android NDK builds the APK.
+A touch-controlled 2D top-down survival game for Android. Gameplay rules, simulation state, combat, progression, bosses, weapons, the merchant, treasure chests, player drawing and in-game UI are authored in HolyC-style `.HC` files. The checked-in build currently transpiles the documented HolyC subset to C before the Android NDK builds the APK.
 
 ## Gameplay
 
 - **Jack is the playable character.** His dark angular wolf avatar is drawn from HolyC primitives: pointed ears, layered charcoal head/ruff, bright red eyes, dark muzzle and a small fang. No external image assets are required.
 - A floating virtual joystick appears at the first finger touch; drag to move. The camera follows Jack over an endless grid.
-- Jack automatically fires at the nearest target. Projectiles can hit regular enemies or the active boss.
-- Regular enemies approach Jack and deal contact damage. Defeated enemies drop green experience crystals.
-- Collecting enough crystals pauses the game for one of three upgrades: damage, attack speed or movement speed.
-- **Boss encounters:** the first boss arrives at 60 seconds; after each defeat, the next encounter is scheduled 75 seconds later. Three archetypes rotate: Scrap Titan, Ash Stalker and Iron Warden. Each has different health/speed/attack timing, a visible health bar, a radial shockwave and an enrage phase at half health. Bosses drop a ring of experience crystals and increase the difficulty of later encounters.
-- Health, XP, level, timer, kill count, boss warnings, boss health and restart state are rendered with primitive SDL2 shapes and the built-in bitmap glyph table.
+- Jack automatically targets nearby enemies and bosses.
+- Five weapon families are available: Scrap Bolt (starting targeted projectile), Orbit Blades (repeating close-range damage), Arc Pulse (wide electrical burst), Shard Burst (multi-projectile fan) and Flame Ring (short-range area attack). Weapon levels improve counts, power, radius or cooldowns.
+- Experience crystals grant level-ups with damage, attack-speed and movement upgrades. Weapon drops from chests and the merchant provide a second progression path.
+- **Treasure chests** appear on a timer and are guaranteed boss rewards. Walking close opens a chest, grants a weapon upgrade and adds coins.
+- **The trader** periodically appears near Jack. When close, tap SHOP to pause the action and choose between two weapon upgrades or a health refill. Enemy defeats and bosses award coins.
+- **Boss encounters:** the first boss arrives at 60 seconds; after each defeat, the next encounter is scheduled 75 seconds later. Three archetypes rotate: Scrap Titan, Ash Stalker and Iron Warden. Each has different health/speed/attack timing, a visible health bar, a radial shockwave and an enrage phase at half health.
+- Health, XP, level, timer, kills, coins, weapon loadout, boss warnings/health and restart state are rendered with primitive SDL2 shapes and the built-in bitmap glyph table.
 
 ## Controls
 
 - Touch and drag anywhere to move Jack with the floating joystick.
 - Release to stop.
+- Walk over crystals and treasure chests to collect them.
+- When the trader is nearby, tap SHOP, then tap one of the three offers. Tap CLOSE to leave without buying.
 - During level-up, tap one of the three upgrade cards.
 - After defeat, tap to restart.
 
-## Language boundary
+## Language boundary and runtime status
 
-- `src/**/*.HC`: all game state, movement, spawning, enemy/boss AI, collision math, auto-targeting, projectile simulation, progression, input interpretation, Jack/boss drawing and in-game UI.
-- `scripts/holyc_transpile.py`: build-time source transformation only. It maps the documented subset (`U0`, `I64`, `F64`, `U8`, named class blocks, implicit standalone string output and bare zero-argument calls) to C equivalents.
+- `src/**/*.HC`: all game state, simulation, movement, spawning, enemy/boss AI, collision math, weapon attack logic, merchant/chest economy, progression, input interpretation, Jack/boss/weapon drawing and in-game UI.
+- `scripts/holyc_transpile.py`: build-time source transformation only. It maps the documented subset (`U0`, `I64`, `F64`, `U8`, named class blocks, implicit standalone string output and bare zero-argument calls) to C equivalents. It is not a full TempleOS HolyC compiler.
 - `scripts/holyc_lint.py`: rejects accidental C-style type spellings, C headers, `struct` and `void main()` in the HolyC game source.
 - `app/src/main/cpp/sdl_bridge.c`: platform-only SDL2 adapter (window/lifecycle support, primitive drawing calls, touch/mouse event conversion and the SDL entry point). It contains no gameplay rules.
 - `app/src/main/java/.../MainActivity.java`: the only project-authored Java file; it only subclasses SDLActivity.
-- `sdl2/` compiles the Java Android support classes distributed by SDL2 itself. These upstream classes provide SDL2's Android lifecycle/input bridge; no game logic is placed in them.
+- `sdl2/` compiles the Java Android support classes distributed by SDL2 itself.
 
-The transpiler intentionally implements a small explicit HolyC subset, not the whole TempleOS language. All gameplay logic and the procedural Jack/boss visuals remain in `.HC`; generated C is a build product.
+**Gameplay source is HolyC, but the current Android executable is not yet running on Aiwnios' native HolyC runtime.** The build still transpiles the supported HolyC subset to C and links that output with a small C/SDL2 platform adapter. The host smoke test compiles and executes that generated translation unit with stub platform functions to exercise actual game rules without a device. This verifies the game logic path, not native Aiwnios execution.
+
+The separate Aiwnios Android probe has cross-built the pinned compiler/runtime for Android Bionic AArch64. NativeActivity embedding, an in-process HolyC smoke test, game-source loading and JIT/AOT policy validation remain required before the project can honestly claim a native HolyC runtime.
 
 ## Build locally
 
-Requirements: JDK 17, Android SDK, Android NDK 30.0.16248370, CMake 3.31.6, Gradle 9.6.0 and Python 3.
+Requirements: JDK 17, Android SDK, Android NDK 30.0.16248370, CMake 3.31.6, Gradle 9.6.0, Python 3 and a host C compiler.
 
     bash scripts/prepare_sdl2.sh
     python3 -m unittest discover -s scripts -p 'test_*.py' -v
     python3 scripts/holyc_lint.py --src src
     python3 scripts/holyc_transpile.py --src src --out app/build/generated/holyc/game.c
+    cc -std=c11 -Iapp/src/main/cpp -Ilibs/SDL2/include scripts/native_game_smoke.c -lm -o /tmp/trash-survivors-smoke
+    /tmp/trash-survivors-smoke
     gradle :app:assembleDebug
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## GitHub Actions
 
-`.github/workflows/build-apk.yml` runs on pushes to main, pull requests targeting main and manual dispatch. It installs the Android toolchain, downloads pinned SDL2 sources, runs transpiler and gameplay feature tests, lints the HolyC tree, transpiles `.HC` sources, builds `:app:assembleDebug`, and uploads `artifacts/game.apk` as the `game-apk` workflow artifact.
+`.github/workflows/build-apk.yml` runs on pushes to main, pull requests targeting main and manual dispatch. It runs transpiler/gameplay unit tests, lints the HolyC tree, transpiles the source, compiles and executes a native host smoke test against the generated game code, builds `:app:assembleDebug`, and uploads `artifacts/game.apk` as the `game-apk` workflow artifact.
 
 ## Aiwnios Android port status
 
-The separate `probe-aiwnios-android.yml` workflow has successfully cross-built the pinned Aiwnios compiler/runtime as an Android Bionic AArch64 ELF and verified its ELF header/dependencies. That is a compiler-port milestone, not yet the runtime used by this APK. The current APK still uses the documented HolyC-subset transpiler + Android NDK path. NativeActivity embedding, in-process HolyC execution and JIT/AOT policy validation remain separate milestones.
+See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.

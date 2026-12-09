@@ -9,6 +9,7 @@ on:
       - ".github/workflows/probe-aiwnios-android.yml"
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "toolchain/aiwnios-android-bionic.patch"
+      - "toolchain/aiwnios-android-embed.patch"
   workflow_dispatch:
 
 permissions:
@@ -120,6 +121,50 @@ jobs:
           "$LLVM_READelf" -d "$AIWNIOS_BIN" | tee "$RUNNER_TEMP/elf-dynamic.txt"
           ! grep -q "libpthread.so" "$RUNNER_TEMP/elf-dynamic.txt"
           echo "Aiwnios produced an Android arm64 ELF executable linked against the Android system runtime."
+
+      - name: Apply the embeddable-runtime patch
+        run: |
+          git -C "$RUNNER_TEMP/Aiwnios" apply "$GITHUB_WORKSPACE/toolchain/aiwnios-android-embed.patch"
+
+      - name: Build Aiwnios as an Android ARM64 static runtime core
+        run: |
+          cmake -S "$RUNNER_TEMP/Aiwnios" -B "$RUNNER_TEMP/aiwnios-embedded-build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM="android-${ANDROID_API}" \
+            -DANDROID_STL=c++_static \
+            -DSDL2_DIR="$RUNNER_TEMP/android-sdl/lib/cmake/SDL2" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DAIWN_BACKEND=MIR \
+            -DAIWN_LTO=OFF \
+            -DAIWN_EMBEDDED_RUNTIME=ON \
+            -DBUILD_HCRT=OFF \
+            -DAIWN_SKIP_BOOTSTRAP=ON
+          cmake --build "$RUNNER_TEMP/aiwnios-embedded-build" --target aiwnios --parallel 2
+
+          ARCHIVE="$(find "$RUNNER_TEMP/aiwnios-embedded-build" -type f -name 'libaiwnios.a' -print -quit)"
+          test -n "$ARCHIVE"
+          test -s "$ARCHIVE"
+          LLVM_AR="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          LLVM_READELF="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$LLVM_AR" t "$ARCHIVE" > "$RUNNER_TEMP/aiwnios-archive-members.txt"
+          test -s "$RUNNER_TEMP/aiwnios-archive-members.txt"
+          MEMBER="$(head -n 1 "$RUNNER_TEMP/aiwnios-archive-members.txt")"
+          mkdir -p "$RUNNER_TEMP/aiwnios-archive-check"
+          cd "$RUNNER_TEMP/aiwnios-archive-check"
+          "$LLVM_AR" x "$ARCHIVE" "$MEMBER"
+          "$LLVM_READELF" -h "$MEMBER" | tee "$RUNNER_TEMP/embedded-object-header.txt"
+          grep -q "AArch64" "$RUNNER_TEMP/embedded-object-header.txt"
+          echo "AIWNIOS_EMBEDDED_ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+          echo "Built an Android ARM64 PIC static archive for the Aiwnios runtime core."
+
+      - name: Upload embeddable Aiwnios runtime core
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiwnios-android-arm64-embedded-core
+          path: ${{ env.AIWNIOS_EMBEDDED_ARCHIVE }}
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Android Aiwnios compiler probe
         uses: actions/upload-artifact@v4

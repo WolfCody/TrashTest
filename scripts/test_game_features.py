@@ -17,6 +17,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         cls.types = (SRC / "00_types.HC").read_text(encoding="utf-8")
         cls.game = (SRC / "20_game.HC").read_text(encoding="utf-8")
         cls.render = (SRC / "30_render.HC").read_text(encoding="utf-8")
+        cls.native_smoke = (ROOT / "scripts" / "native_game_smoke.c").read_text(encoding="utf-8")
         cls.all_source = "\n\n".join(
             path.read_text(encoding="utf-8")
             for path in sorted(SRC.rglob("*.HC"))
@@ -95,6 +96,13 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("if (game.coins < price) return", self.game)
         self.assertIn("game.shopOpen = 1", self.game)
         self.assertIn("DrawShop", self.render)
+
+    def test_trader_can_be_opened_from_sprite_or_exact_hud_button(self) -> None:
+        self.assertIn("merchantScreenX", self.game)
+        self.assertIn("tappedMerchant != 0 || tappedShopButton != 0", self.game)
+        self.assertIn("x <= game.screenW - 16.0", self.game)
+        self.assertIn("y >= 50.0 && y <= 78.0", self.game)
+        self.assertIn("UpdateMerchant(0.016)", self.native_smoke)
         self.assertIn('DrawText("SHOP"', self.render)
 
     def test_enemy_kills_award_currency(self) -> None:

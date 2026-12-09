@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "game_runtime.h"
+#include "aiwnios_game_symbols.h"
 
 typedef struct RegisteredSymbol {
     const char *name;

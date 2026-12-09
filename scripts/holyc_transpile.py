@@ -21,9 +21,9 @@ TOKEN_RE = re.compile(
 )
 CLASS_RE = re.compile(r"\bclass\s+([A-Za-z_]\w*)\s*\{(.*?)\}\s*;", re.DOTALL)
 FUNCTION_RE = re.compile(
-    r"(?m)^[ \\t]*(?!else\\b|if\\b|while\\b|for\\b|return\\b)"
-    r"(U0|I64|F64|U8|[A-Za-z_]\\w*(?:\\s*\\*+)?)\\s+"
-    r"([A-Za-z_]\\w*)\\s*\\(([^;{}]*)\\)\\s*(?:\\{|;)"
+    r"(?m)^[ \t]*(?!else\b|if\b|while\b|for\b|return\b)"
+    r"(U0|I64|F64|U8|[A-Za-z_]\w*(?:\s*\*+)?)\s+"
+    r"([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(?:\{|;)"
 )
 
 

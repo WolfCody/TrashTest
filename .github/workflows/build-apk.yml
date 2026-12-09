@@ -65,7 +65,7 @@ jobs:
 
       - name: Apply pinned Android Bionic and embedded-runtime changes
         run: |
-          git -C app/libs/Aiwnios apply toolchain/aiwnios-android-bionic.patch
+          git -C app/libs/Aiwnios apply "$GITHUB_WORKSPACE/toolchain/aiwnios-android-bionic.patch"
           python3 scripts/apply_aiwnios_android_embed.py app/libs/Aiwnios
 
       - name: Test HolyC transpiler and gameplay rules

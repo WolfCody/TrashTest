@@ -52,6 +52,22 @@ jobs:
       - name: Download pinned SDL2 Android sources
         run: bash scripts/prepare_sdl2.sh
 
+      - name: Fetch pinned Aiwnios Android runtime source
+        env:
+          AIWNIOS_SHA: 1ae442151fabef32d3ca43604ecb6470d6da9e23
+        run: |
+          mkdir -p app/libs
+          git init app/libs/Aiwnios
+          git -C app/libs/Aiwnios remote add origin https://github.com/aiwnios/Aiwnios.git
+          git -C app/libs/Aiwnios fetch --depth=1 origin "$AIWNIOS_SHA"
+          git -C app/libs/Aiwnios checkout --detach FETCH_HEAD
+          test "$(git -C app/libs/Aiwnios rev-parse HEAD)" = "$AIWNIOS_SHA"
+
+      - name: Apply pinned Android Bionic and embedded-runtime changes
+        run: |
+          git -C app/libs/Aiwnios apply toolchain/aiwnios-android-bionic.patch
+          python3 scripts/apply_aiwnios_android_embed.py app/libs/Aiwnios
+
       - name: Test HolyC transpiler and gameplay rules
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
@@ -80,8 +96,19 @@ jobs:
             -lm -o /tmp/aiwnios-platform-symbol-smoke
           /tmp/aiwnios-platform-symbol-smoke
 
-      - name: Build debug APK
+      - name: Build debug APK with embedded Aiwnios ARM64 core
         run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Verify Aiwnios is linked into Android libmain.so
+        run: |
+          NATIVE_LIB="$(find app/build/intermediates -type f -name 'libmain.so' | head -n 1)"
+          test -n "$NATIVE_LIB"
+          test -s "$NATIVE_LIB"
+          nm "$NATIVE_LIB" | tee "$RUNNER_TEMP/libmain-symbols.txt"
+          grep -q "AiwniosMain" "$RUNNER_TEMP/libmain-symbols.txt"
+          grep -q "AiwniosRegisterGameSymbols" "$RUNNER_TEMP/libmain-symbols.txt"
+          echo "Aiwnios entrypoint and HolyC platform callback are linked into $NATIVE_LIB"
+
 
       - name: Rename APK
         run: |

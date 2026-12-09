@@ -60,11 +60,62 @@ jobs:
 
       - name: Execute a real HolyC file through the generated HCRT
         run: |
+          set -euo pipefail
           BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
-          cp tests/aiwnios/arm64_hcrt_smoke.HC "$BUILD/arm64_hcrt_smoke.HC"
-          cd "$BUILD"
-          timeout 90s ./aiwnios -c arm64_hcrt_smoke.HC 2>&1 | tee hcrt-smoke.log
-          grep -q "AIWNIOS_ARM64_HCRT_SMOKE_OK" hcrt-smoke.log
+          TEST_ROOT="$RUNNER_TEMP/aiwnios-arm64-test-drive"
+          mkdir -p "$TEST_ROOT"
+
+          # Aiwnios expects its boot drive to contain the runtime's source
+          # headers at both the Src/ path and the root Headers.HH path, plus
+          # the God directory used by the standard FULL_PACKAGE boot.
+          cp "$BUILD/HCRT2.BIN" "$BUILD/HCRT2.DBG.Z" "$TEST_ROOT/"
+          cp -R "$RUNNER_TEMP/Aiwnios/Src" "$TEST_ROOT/Src"
+          cp -R "$RUNNER_TEMP/Aiwnios/God" "$TEST_ROOT/God"
+          cp "$RUNNER_TEMP/Aiwnios/Src/Headers.HH" "$TEST_ROOT/Headers.HH"
+          cp tests/aiwnios/arm64_hcrt_smoke.HC "$TEST_ROOT/arm64_hcrt_smoke.HC"
+
+          test -s "$TEST_ROOT/HCRT2.BIN"
+          test -s "$TEST_ROOT/Src/KernelA.HH"
+          test -f "$TEST_ROOT/Headers.HH"
+          test -d "$TEST_ROOT/God"
+
+          cd "$TEST_ROOT"
+          set +e
+          timeout 90s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_hcrt_smoke.HC" 2>&1 | tee "$BUILD/hcrt-smoke.log"
+          hcrt_status=${PIPESTATUS[0]}
+          set -e
+          echo "Standalone HCRT smoke exit code: $hcrt_status"
+          if [ "$hcrt_status" -ne 0 ]; then
+            echo "Aiwnios standalone HCRT smoke exited unsuccessfully." >&2
+            exit "$hcrt_status"
+          fi
+          grep -q "AIWNIOS_ARM64_HCRT_SMOKE_OK" "$BUILD/hcrt-smoke.log"
+          if grep -Eq 'ERROR:|File not found:' "$BUILD/hcrt-smoke.log"; then
+            echo "Aiwnios HCRT smoke emitted a boot/runtime error." >&2
+            exit 1
+          fi
+
+          # Compile and execute the actual HolyC game entry path. The test
+          # supplies harmless Platform* functions and emits one SDL-style
+          # quit event so GameMain initializes and exits deterministically.
+          mkdir -p "$TEST_ROOT/TrashSurvivors/src"
+          cp "$GITHUB_WORKSPACE"/src/*.HC "$TEST_ROOT/TrashSurvivors/src/"
+          cp "$GITHUB_WORKSPACE/runtime/AiwniosGameBoot.HC" "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC"
+          cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_hcrt_smoke.HC" "$TEST_ROOT/arm64_game_hcrt_smoke.HC"
+          set +e
+          timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" 2>&1 | tee "$BUILD/game-hcrt-smoke.log"
+          game_status=${PIPESTATUS[0]}
+          set -e
+          echo "Trash Survivors game HCRT smoke exit code: $game_status"
+          if [ "$game_status" -ne 0 ]; then
+            echo "Trash Survivors HolyC game smoke exited unsuccessfully." >&2
+            exit "$game_status"
+          fi
+          grep -q "AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK" "$BUILD/game-hcrt-smoke.log"
+          if grep -Eq 'ERROR:|File not found:' "$BUILD/game-hcrt-smoke.log"; then
+            echo "Trash Survivors HolyC game smoke emitted a boot/runtime error." >&2
+            exit 1
+          fi
 
       - name: Record HCRT provenance
         run: |
@@ -74,6 +125,8 @@ jobs:
             echo "target=Linux AArch64"
             echo "hcrt=HCRT2.BIN"
             echo "smoke=AIWNIOS_ARM64_HCRT_SMOKE_OK"
+            echo "game_smoke=AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK"
+            echo "smoke_policy=no ERROR or File not found diagnostics"
             cat "$BUILD/hcrt-sha256.txt"
           } > "$BUILD/HCRT-MANIFEST.txt"
 

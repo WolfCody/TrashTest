@@ -121,3 +121,10 @@ The Android ABI filter is now `arm64-v8a` only because the pinned Aiwnios compil
 A dedicated GitHub Actions workflow now builds the pinned Aiwnios revision on a native `ubuntu-24.04-arm` runner, invokes the upstream CMake/bootstrap helper, and requires both `HCRT2.BIN` and `HCRT2.DBG.Z` to be produced. It also runs a standalone `.HC` program through `aiwnios -c` and checks its output before uploading the image and provenance manifest.
 
 This proves that the pinned Aiwnios compiler can bootstrap and execute HolyC on native Linux AArch64. It is an important architecture-matched validation step, but it is **not yet proof of Android/Bionic compatibility**: the generated HCRT still needs to be loaded by the embedded runtime inside the Android app, with the app's SDL lifecycle and registered `Platform*` host functions. The normal game entrypoint remains on the tested transpiled path until that device-level step is verified.
+
+
+## Strict native AArch64 HCRT smoke validation — 2026-12-09
+
+The native ARM64 smoke job now stages a dedicated T: drive rather than relying on whatever happens to be present in the runner user's home directory. It copies the pinned runtime's `Src` tree, root-level `Headers.HH`, `God` directory, generated `HCRT2.BIN`, and the smoke program into that drive, then starts Aiwnios with an explicit `-t` path.
+
+The test requires the HolyC marker **and** rejects any `ERROR:` or `File not found:` diagnostic. This closes a false-green gap found in the earlier run: that run printed the marker but also emitted missing-file errors for `T:/Headers.HH` and `God`. A passing result therefore means the standard boot completed without those missing-drive resources; it still validates native Linux AArch64, not Android/Bionic in-process execution.

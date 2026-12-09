@@ -8,6 +8,7 @@ class Enemy {
     F64 y;
     F64 hp;
     F64 speed;
+    F64 slowWait;
     I64 alive;
 };
 
@@ -91,6 +92,11 @@ class GameState {
     F64 chestNextTime;
     F64 arcFlashWait;
     F64 flameFlashWait;
+    F64 frostFlashWait;
+    F64 meteorFlashWait;
+    F64 meteorX;
+    F64 meteorY;
+    F64 chainFlashWait;
     F64 chestBannerWait;
     F64 shieldFlashWait;
     F64 musicWait;

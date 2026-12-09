@@ -1,22 +1,14 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -447,7 +447,7 @@
-   target_link_options(aiwnios PRIVATE -static)
+@@ -449,1 +449,1 @@
 -elseif(NOT AIWN_WASM AND NOT APPLE)
 +elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Android" AND NOT AIWN_WASM AND NOT APPLE)
-   target_link_libraries(aiwnios PRIVATE pthread)
- endif()
 --- a/c/CMakeLists.txt
 +++ b/c/CMakeLists.txt
-@@ -336,7 +336,9 @@
-     if (NOT AIWN_OS_BSD_WX)
-       target_link_libraries(aiwnios PRIVATE dl)
-     endif ()
+@@ -339,1 +339,5 @@
 -    target_link_libraries(aiwnios PRIVATE pthread)
 +    # Android Bionic exports pthread APIs from libc; there is no separate
 +    # glibc-style libpthread dependency to link.
 +    if (NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
 +      target_link_libraries(aiwnios PRIVATE pthread)
 +    endif ()
-   endif ()
- endif ()

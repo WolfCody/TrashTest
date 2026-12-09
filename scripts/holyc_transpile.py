@@ -14,15 +14,15 @@ from pathlib import Path
 
 TYPE_MAP = {"U0": "void", "I64": "int64_t", "F64": "double", "U8": "uint8_t"}
 TOKEN_RE = re.compile(
-    r'(?P<space>\s+)|(?P<line>//[^\n]*)|(?P<block>/\*.*?\*/)|'
-    r'(?P<string>"(?:\\.|[^"\\])*")|(?P<char>\'(?:\\.|[^\'\\])*\')|'
-    r'(?P<identifier>[A-Za-z_]\w*)|(?P<other>.)',
+    r'(?P<space>\\s+)|(?P<line>//[^\\n]*)|(?P<block>/\\*.*?\\*/)|'
+    r'(?P<string>"(?:\\\\.|[^"\\\\])*")|(?P<char>\\'(?:\\\\.|[^\\'\\\\])*\\')|'
+    r'(?P<identifier>[A-Za-z_]\\w*)|(?P<other>.)',
     re.DOTALL,
 )
-CLASS_RE = re.compile(r"\bclass\s+([A-Za-z_]\w*)\s*\{(.*?)\}\s*;", re.DOTALL)
+CLASS_RE = re.compile(r"\\bclass\\s+([A-Za-z_]\\w*)\\s*\\{(.*?)\\}\\s*;", re.DOTALL)
 FUNCTION_RE = re.compile(
-    r"(?m)^[ \t]*(U0|I64|F64|U8|[A-Za-z_]\w*(?:\s*\*+)?)\s+"
-    r"([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(?:\{|;)"
+    r"(?m)^[ \\t]*(U0|I64|F64|U8|[A-Za-z_]\\w*(?:\\s*\\*+)?)\\s+"
+    r"([A-Za-z_]\\w*)\\s*\\(([^;{}]*)\\)\\s*(?:\\{|;)"
 )
 
 
@@ -78,11 +78,11 @@ def transpile(source: str) -> str:
 
         if kind == "string":
             if previous in (None, "{", ";", "}") and following and following[1] == ";":
-                replacements[index] = f"HC_Print({value})"
+                replacements[index] = f"HC_Print({value});"
                 skip.add(following[0])
         elif kind == "identifier" and value in zero_arg_functions:
             # Declarations already have '(' after the function name. Every
-            # other bare occurrence is a HolyC zero-argument call.
+            # other bare occurrence is a HolyC zero-argument function call.
             if following and following[1] != "(":
                 replacements[index] = f"{value}()"
 
@@ -92,10 +92,10 @@ def transpile(source: str) -> str:
             converted.append(replacements.get(index, token.group()))
     code = replace_types("".join(converted))
 
-    prototypes_text = "\n".join(dict.fromkeys(prototypes))
+    prototypes_text = "\\n".join(dict.fromkeys(prototypes))
     if prototypes_text:
-        prototypes_text += "\n\n"
-    return '#include "game_runtime.h"\n\n' + prototypes_text + code.rstrip() + "\n"
+        prototypes_text += "\\n\\n"
+    return '#include "game_runtime.h"\\n\\n' + prototypes_text + code.rstrip() + "\\n"
 
 
 def main() -> None:
@@ -109,7 +109,7 @@ def main() -> None:
         print(f"No .HC files found in {args.src}", file=sys.stderr)
         raise SystemExit(1)
 
-    source = "\n\n".join(path.read_text(encoding="utf-8") for path in files)
+    source = "\\n\\n".join(path.read_text(encoding="utf-8") for path in files)
     output = transpile(source)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(output, encoding="utf-8")

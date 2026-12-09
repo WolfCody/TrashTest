@@ -29,8 +29,10 @@ U0 DrawDiamond(F64 x, F64 y, F64 size, U8 r, U8 g, U8 b) {
 
 U0 DrawGrid() {
     F64 spacing = 56.0;
-    F64 offsetX = fmod(game.screenW * 0.5 - game.player.x, spacing);
-    F64 offsetY = fmod(game.screenH * 0.5 - game.player.y, spacing);
+    F64 offsetX = game.screenW * 0.5 - game.player.x;
+    F64 offsetY = game.screenH * 0.5 - game.player.y;
+    offsetX -= Floor(offsetX / spacing) * spacing;
+    offsetY -= Floor(offsetY / spacing) * spacing;
     F64 x = offsetX;
     while (x < game.screenW) {
         if (x >= 0.0) PlatformLine(x, 0.0, x, game.screenH, 27, 36, 54, 255);

@@ -4,8 +4,8 @@ U0 DrawRing(F64 centerX, F64 centerY, F64 radius, U8 r, U8 g, U8 b) {
     F64 oldY = centerY;
     while (i <= 32) {
         F64 angle = (F64)i * 6.28318530718 / 32.0;
-        F64 newX = centerX + cos(angle) * radius;
-        F64 newY = centerY + sin(angle) * radius;
+        F64 newX = centerX + Cos(angle) * radius;
+        F64 newY = centerY + Sin(angle) * radius;
         PlatformLine(oldX, oldY, newX, newY, r, g, b, 230);
         oldX = newX;
         oldY = newY;
@@ -29,8 +29,10 @@ U0 DrawDiamond(F64 x, F64 y, F64 size, U8 r, U8 g, U8 b) {
 
 U0 DrawGrid() {
     F64 spacing = 56.0;
-    F64 offsetX = fmod(game.screenW * 0.5 - game.player.x, spacing);
-    F64 offsetY = fmod(game.screenH * 0.5 - game.player.y, spacing);
+    F64 offsetX = game.screenW * 0.5 - game.player.x;
+    F64 offsetY = game.screenH * 0.5 - game.player.y;
+    offsetX -= Floor(offsetX / spacing) * spacing;
+    offsetY -= Floor(offsetY / spacing) * spacing;
     F64 x = offsetX;
     while (x < game.screenW) {
         if (x >= 0.0) PlatformLine(x, 0.0, x, game.screenH, 27, 36, 54, 255);
@@ -145,7 +147,7 @@ U0 DrawWeaponEffects(F64 centerX, F64 centerY) {
         I64 blade = 0;
         while (blade < 4 + weapons[1].level) {
             F64 angle = game.elapsed * 3.2 + (F64)blade * 6.28318530718 / (4.0 + (F64)weapons[1].level);
-            DrawDiamond(centerX + cos(angle) * radius, centerY + sin(angle) * radius, 7.0, 220, 235, 255);
+            DrawDiamond(centerX + Cos(angle) * radius, centerY + Sin(angle) * radius, 7.0, 220, 235, 255);
             blade++;
         }
     }

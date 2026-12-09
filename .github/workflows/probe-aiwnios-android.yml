@@ -9,7 +9,7 @@ on:
       - ".github/workflows/probe-aiwnios-android.yml"
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "toolchain/aiwnios-android-bionic.patch"
-      - "toolchain/aiwnios-android-embed.patch"
+      - "scripts/apply_aiwnios_android_embed.py"
   workflow_dispatch:
 
 permissions:
@@ -122,9 +122,9 @@ jobs:
           ! grep -q "libpthread.so" "$RUNNER_TEMP/elf-dynamic.txt"
           echo "Aiwnios produced an Android arm64 ELF executable linked against the Android system runtime."
 
-      - name: Apply the embeddable-runtime patch
+      - name: Apply guarded embeddable-runtime source changes
         run: |
-          git -C "$RUNNER_TEMP/Aiwnios" apply "$GITHUB_WORKSPACE/toolchain/aiwnios-android-embed.patch"
+          python3 "$GITHUB_WORKSPACE/scripts/apply_aiwnios_android_embed.py" "$RUNNER_TEMP/Aiwnios"
 
       - name: Build Aiwnios as an Android ARM64 static runtime core
         run: |

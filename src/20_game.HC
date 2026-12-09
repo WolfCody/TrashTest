@@ -513,9 +513,20 @@ U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
             ApplyUpgrade(choice);
             return;
         }
+        /* The trader sprite is a direct touch target. Keep a separate,
+         * precisely bounded hitbox for the HUD button shown by DrawHud(). */
+        F64 merchantScreenX = game.screenW * 0.5 + merchant.x - game.player.x;
+        F64 merchantScreenY = game.screenH * 0.5 + merchant.y - game.player.y;
+        F64 merchantTapDX = x - merchantScreenX;
+        F64 merchantTapDY = y - merchantScreenY;
+        I64 tappedMerchant = merchantTapDX * merchantTapDX +
+                             merchantTapDY * merchantTapDY <= 38.0 * 38.0;
+        I64 tappedShopButton =
+            x >= game.screenW - 112.0 && x <= game.screenW - 16.0 &&
+            y >= 50.0 && y <= 78.0;
         if (merchant.alive != 0 &&
             DistanceSquared(game.player.x, game.player.y, merchant.x, merchant.y) < 190.0 * 190.0 &&
-            x >= game.screenW - 118.0 && y <= 102.0) {
+            (tappedMerchant != 0 || tappedShopButton != 0)) {
             BuildShopOffers;
             game.shopOpen = 1;
             game.joyActive = 0;

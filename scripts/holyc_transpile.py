@@ -13,6 +13,15 @@ import sys
 from pathlib import Path
 
 TYPE_MAP = {"U0": "void", "I64": "int64_t", "F64": "double", "U8": "uint8_t"}
+MATH_MAP = {
+    "Sqrt": "sqrt",
+    "Cos": "cos",
+    "Sin": "sin",
+    "Arg": "atan2",
+    "Floor": "floor",
+    "Ceil": "ceil",
+    "Round": "round",
+}
 TOKEN_RE = re.compile(
     r'(?P<space>\s+)|(?P<line>//[^\n]*)|(?P<block>/\*.*?\*/)|'
     r'(?P<string>"(?:\\.|[^"\\])*")|(?P<char>\'(?:\\.|[^\'\\])*\')|'
@@ -31,8 +40,11 @@ def replace_types(text: str) -> str:
     pieces = []
     for match in TOKEN_RE.finditer(text):
         value = match.group()
-        if match.lastgroup == "identifier" and value in TYPE_MAP:
-            value = TYPE_MAP[value]
+        if match.lastgroup == "identifier":
+            if value in TYPE_MAP:
+                value = TYPE_MAP[value]
+            elif value in MATH_MAP:
+                value = MATH_MAP[value]
         pieces.append(value)
     return "".join(pieces)
 

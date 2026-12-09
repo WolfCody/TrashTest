@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/holy-c-survivors-android']
   pull_request:
     branches: [main]
   workflow_dispatch:

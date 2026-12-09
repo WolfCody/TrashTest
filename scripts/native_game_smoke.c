@@ -222,7 +222,7 @@ int main(void)
     GameReset();
     game.coins = 100;
     game.shopOpen = 1;
-    game.shopOffer2 = 6;
+    game.shopOffer2 = 9;
     game.shopPrice2 = 14;
     PurchaseShopOffer(2);
     assert(passives[0].level == 1);

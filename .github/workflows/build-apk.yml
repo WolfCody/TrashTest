@@ -97,7 +97,7 @@ jobs:
           /tmp/aiwnios-platform-symbol-smoke
 
       - name: Build debug APK with embedded Aiwnios ARM64 core
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --no-daemon --max-workers=2 --stacktrace :app:assembleDebug
 
       - name: Verify Aiwnios is linked into Android libmain.so
         run: |

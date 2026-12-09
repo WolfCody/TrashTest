@@ -89,6 +89,16 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("190, 30, 58", self.render)
         self.assertIn("255, 105, 112", self.render)
 
+    def test_original_music_and_event_sounds_are_scheduled_in_holyc(self) -> None:
+        self.assertIn("U0 MusicStep()", self.game)
+        self.assertIn("U0 UpdateMusic(F64 delta)", self.game)
+        self.assertIn("game.musicWait += 0.28846", self.game)
+        self.assertIn("game.musicStep = (game.musicStep + 1) % 64", self.game)
+        self.assertIn("if (boss.alive != 0 && step % 4 == 0)", self.game)
+        self.assertIn("U0 PlaySfx(I64 eventId)", self.game)
+        self.assertIn("PlatformAudioTone", self.game)
+        self.assertIn("game.audioEnabled = 1", self.game)
+
     def test_all_gameplay_and_sprite_sources_transpile_together(self) -> None:
         generated = transpile(self.all_source)
         self.assertIn("typedef struct BossState", generated)
@@ -98,6 +108,9 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("void DrawJackPlayer(double centerX, double centerY);", generated)
         self.assertIn("boss.hp -= (double)sparks[i].damage", generated)
         self.assertIn("void DrawShop(void);", generated)
+        self.assertIn("void MusicStep(void);", generated)
+        self.assertIn("void UpdateMusic(double delta);", generated)
+        self.assertIn("void PlaySfx(int64_t eventId);", generated)
 
 
 if __name__ == "__main__":

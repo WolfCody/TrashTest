@@ -43,7 +43,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("U0 DefeatBoss()", self.game)
         self.assertIn("SpawnChest(boss.x, boss.y)", self.game)
         self.assertIn("game.bossesDefeated += 1", self.game)
-        self.assertIn("game.coins += 14", self.game)
+        self.assertIn("AwardCoins(14);", self.game)
         self.assertIn("while (drop < 8)", self.game)
 
     def test_five_weapon_types_have_distinct_combat_paths(self) -> None:
@@ -60,6 +60,25 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("if (weapons[weaponId].level < 5)", self.game)
         self.assertIn("weapons[weaponId].level += 1", self.game)
         self.assertIn("weapons[3].level > 0", self.game)
+
+    def test_five_passive_survival_perks_have_distinct_effects(self) -> None:
+        self.assertIn("PassiveState passives[5]", self.game)
+        self.assertIn("U0 GrantPassive(I64 passiveId)", self.game)
+        self.assertIn("return game.moveSpeed + (F64)passives[1].level * 14.0", self.game)
+        self.assertIn("return 30.0 + (F64)passives[2].level * 24.0", self.game)
+        self.assertIn("F64 reduction = (F64)passives[0].level * 0.10", self.game)
+        self.assertIn("game.hp + 3.0 + (F64)passives[3].level * 2.0", self.game)
+        self.assertIn("game.coins += amount + passives[4].level", self.game)
+        for label in ("SHLD", "SWFT", "MAG", "REGEN", "FORT"):
+            self.assertIn(f'DrawText("{label}"', self.render)
+        for item in range(6, 11):
+            self.assertIn(f"item == {item}", self.render)
+
+    def test_trader_rotates_passive_perks_alongside_existing_offers(self) -> None:
+        self.assertIn("game.shopOffer2 = 5 + game.merchantVisits % 6", self.game)
+        self.assertIn("item >= 6 && item <= 10", self.game)
+        self.assertIn("GrantPassive(item - 6)", self.game)
+        self.assertIn("game.shieldFlashWait", self.render)
 
     def test_chests_spawn_from_bosses_and_timer_and_auto_open(self) -> None:
         self.assertIn("Chest chests[8]", self.game)
@@ -79,7 +98,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn('DrawText("SHOP"', self.render)
 
     def test_enemy_kills_award_currency(self) -> None:
-        self.assertIn("game.coins += 1", self.game)
+        self.assertIn("AwardCoins(1);", self.game)
         self.assertIn("DrawInt(game.coins", self.render)
 
     def test_jack_player_sprite_is_drawn_from_holyc_primitives(self) -> None:

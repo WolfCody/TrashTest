@@ -87,6 +87,8 @@ class GameState {
     F64 arcFlashWait;
     F64 flameFlashWait;
     F64 chestBannerWait;
+    F64 musicWait;
+    F64 pickupSoundWait;
     I64 level;
     I64 damage;
     I64 kills;
@@ -106,4 +108,6 @@ class GameState {
     I64 shopPrice1;
     I64 shopPrice2;
     I64 chestBannerState;
+    I64 musicStep;
+    I64 audioEnabled;
 };

@@ -95,6 +95,13 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("if (game.coins < price) return", self.game)
         self.assertIn("game.shopOpen = 1", self.game)
         self.assertIn("DrawShop", self.render)
+
+    def test_trader_can_be_opened_from_sprite_or_exact_hud_button(self) -> None:
+        self.assertIn("merchantScreenX", self.game)
+        self.assertIn("tappedMerchant != 0 || tappedShopButton != 0", self.game)
+        self.assertIn("x <= game.screenW - 16.0", self.game)
+        self.assertIn("y >= 50.0 && y <= 78.0", self.game)
+        self.assertIn("UpdateMerchant(0.016)", self.native_smoke)
         self.assertIn('DrawText("SHOP"', self.render)
 
     def test_enemy_kills_award_currency(self) -> None:

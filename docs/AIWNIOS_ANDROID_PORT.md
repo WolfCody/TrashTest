@@ -90,3 +90,18 @@ Aiwnios' `FULL_PACKAGE.HC` command-line path exposes `CmdLineBootFileCnt` / `Cmd
 5. **In-process proof:** execute a tiny HolyC smoke function first, then the game boot file, inside the actual Android process. Confirm SDL lifecycle, touch input, audio, JIT executable-memory policy and clean shutdown before replacing the playable transpiler path.
 
 The current APK deliberately remains on the last verified transpiled path. The new launcher is a prepared integration asset, not a claim that Aiwnios already runs the game.
+
+
+## Verified Aiwnios-to-game platform ABI bridge — 2026-12-09
+
+The embedded-runtime CI milestone now builds a pinned Aiwnios ARM64 static archive. The Android app still uses the existing SDLActivity lifecycle, so the next integration step is to bind the game API to Aiwnios' C-import stack ABI before replacing the transpiled path.
+
+The app now contains `aiwnios_game_symbols.c`, which registers all eleven game `Platform*` imports with Aiwnios through the `AiwniosRegisterGameSymbols` callback. The adapter covers:
+- integer return values and the `U0`/void return flag;
+- `F64` parameters and return values marshalled as IEEE-754 64-bit slots;
+- pointer arguments used by the event polling function;
+- drawing, clock, input, lifecycle and audio functions.
+
+A native host smoke test calls each registered wrapper through the same stack-array ABI, checking symbol names, arity, return flags, pointer writes, double bit patterns, colors and audio arguments. The Android build compiles the adapter into `libmain.so`.
+
+**Scope:** this verifies the platform-import ABI adapter and packages it into the existing APK. It does not yet link the Aiwnios archive into `libmain.so`, generate the matching `HCRT2.BIN`, or execute the game boot script through Aiwnios on the device. The production APK remains on the already verified transpiled HolyC path until those runtime steps pass.

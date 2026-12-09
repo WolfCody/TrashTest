@@ -11,6 +11,22 @@ class Enemy {
     I64 alive;
 };
 
+class BossState {
+    F64 x;
+    F64 y;
+    F64 hp;
+    F64 maxHp;
+    F64 speed;
+    F64 attackWait;
+    F64 attackPeriod;
+    F64 pulseRadius;
+    F64 pulseLife;
+    I64 type;
+    I64 alive;
+    I64 enraged;
+    I64 pulseHit;
+};
+
 class Spark {
     F64 x;
     F64 y;
@@ -44,12 +60,15 @@ class GameState {
     F64 joyY;
     F64 screenW;
     F64 screenH;
+    F64 bossNextTime;
+    F64 bossBannerWait;
     I64 level;
     I64 damage;
     I64 kills;
+    I64 bossesDefeated;
     I64 joyActive;
     I64 joyPointer;
     I64 levelUp;
     I64 dead;
+    I64 bossBannerState;
 };
-

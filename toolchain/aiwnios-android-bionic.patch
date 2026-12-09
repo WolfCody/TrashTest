@@ -33,3 +33,10 @@
  #  elif defined(WIN32) || defined(_WIN32) || defined(_WIN64) || defined(WIN64)
  #    include <windows.h>
  #    include <errhandlingapi.h>
+--- a/c/main.c
++++ b/c/main.c
+@@ -912,3 +912,3 @@
+ static int64_t STK_MemCpy(int64_t *stk) {
+-  return (int64_t)memmove(stk[0], stk[1], (size_t)stk[2]);
++  return (int64_t)(uintptr_t)memmove((void *)(uintptr_t)stk[0], (const void *)(uintptr_t)stk[1], (size_t)stk[2]);
+ }

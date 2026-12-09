@@ -49,6 +49,11 @@ class WeaponState {
     F64 wait;
 };
 
+class PassiveState {
+    I64 level;
+    F64 wait;
+};
+
 class Chest {
     F64 x;
     F64 y;
@@ -87,6 +92,7 @@ class GameState {
     F64 arcFlashWait;
     F64 flameFlashWait;
     F64 chestBannerWait;
+    F64 shieldFlashWait;
     F64 musicWait;
     F64 pickupSoundWait;
     I64 level;

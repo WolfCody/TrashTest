@@ -61,6 +61,14 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("weapons[weaponId].level += 1", self.game)
         self.assertIn("weapons[3].level > 0", self.game)
 
+    def test_game_sources_use_native_holyc_math_intrinsics(self) -> None:
+        for name in ("Sqrt(", "Cos(", "Sin(", "Arg("):
+            self.assertIn(name, self.game + self.render)
+        for name in ("sqrt(", "cos(", "sin(", "atan2(", "fmod("):
+            self.assertNotIn(name, self.game + self.render)
+        self.assertIn("Floor(offsetX / spacing)", self.render)
+        self.assertIn("Floor(offsetY / spacing)", self.render)
+
     def test_five_passive_survival_perks_have_distinct_effects(self) -> None:
         self.assertIn("PassiveState passives[5]", self.game)
         self.assertIn("U0 GrantPassive(I64 passiveId)", self.game)

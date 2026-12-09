@@ -63,8 +63,11 @@ jobs:
 
       - name: Execute transpiled game logic on host
         run: |
+          SDL_HEADER="$(find app/libs/SDL2 -name SDL.h -print -quit)"
+          test -n "$SDL_HEADER"
+          SDL_INCLUDE_DIR="$(dirname "$SDL_HEADER")"
           cc -std=c11 -Wall -Wextra -Werror=return-type \
-            -Iapp/src/main/cpp -Ilibs/SDL2/include \
+            -Iapp/src/main/cpp -I"$SDL_INCLUDE_DIR" \
             scripts/native_game_smoke.c -lm -o /tmp/trash-survivors-smoke
           /tmp/trash-survivors-smoke
 

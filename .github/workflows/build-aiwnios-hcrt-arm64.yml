@@ -1,0 +1,90 @@
+name: Build Aiwnios ARM64 HCRT
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-aiwnios-hcrt-arm64.yml"
+      - "tests/aiwnios/**"
+      - "src/**/*.HC"
+      - "docs/AIWNIOS_ANDROID_PORT.md"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-aiwnios-hcrt-arm64.yml"
+      - "tests/aiwnios/**"
+      - "src/**/*.HC"
+      - "docs/AIWNIOS_ANDROID_PORT.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64-hcrt:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: Checkout game repository
+        uses: actions/checkout@v4
+
+      - name: Install native Aiwnios build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev python3 binutils
+
+      - name: Fetch pinned Aiwnios source
+        env:
+          AIWNIOS_SHA: 1ae442151fabef32d3ca43604ecb6470d6da9e23
+        run: |
+          git init "$RUNNER_TEMP/Aiwnios"
+          git -C "$RUNNER_TEMP/Aiwnios" remote add origin https://github.com/aiwnios/Aiwnios.git
+          git -C "$RUNNER_TEMP/Aiwnios" fetch --depth=1 origin "$AIWNIOS_SHA"
+          git -C "$RUNNER_TEMP/Aiwnios" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/Aiwnios" rev-parse HEAD)" = "$AIWNIOS_SHA"
+
+      - name: Build native ARM64 Aiwnios and bootstrap HCRT2.BIN
+        env:
+          AIWN_BUILD_JOBS: "2"
+          AIWN_CMAKE_ARGS: "-DAIWN_LTO=OFF"
+        run: |
+          "$RUNNER_TEMP/Aiwnios/scripts/build-native.sh" --cmake --backend MIR --bootstrap --build-dir "$RUNNER_TEMP/aiwnios-arm64-hcrt"
+          BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
+          test -s "$BUILD/aiwnios"
+          test -s "$BUILD/HCRT2.BIN"
+          test -s "$BUILD/HCRT2.DBG.Z"
+          readelf -h "$BUILD/aiwnios" | tee "$RUNNER_TEMP/aiwnios-elf-header.txt"
+          grep -q "AArch64" "$RUNNER_TEMP/aiwnios-elf-header.txt"
+          file "$BUILD/HCRT2.BIN" | tee "$RUNNER_TEMP/hcrt-file-type.txt"
+          sha256sum "$BUILD/HCRT2.BIN" "$BUILD/HCRT2.DBG.Z" > "$BUILD/hcrt-sha256.txt"
+
+      - name: Execute a real HolyC file through the generated HCRT
+        run: |
+          BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
+          cp tests/aiwnios/arm64_hcrt_smoke.HC "$BUILD/arm64_hcrt_smoke.HC"
+          cd "$BUILD"
+          timeout 90s ./aiwnios -c arm64_hcrt_smoke.HC 2>&1 | tee hcrt-smoke.log
+          grep -q "AIWNIOS_ARM64_HCRT_SMOKE_OK" hcrt-smoke.log
+
+      - name: Record HCRT provenance
+        run: |
+          BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
+          {
+            echo "aiwnios_commit=1ae442151fabef32d3ca43604ecb6470d6da9e23"
+            echo "target=Linux AArch64"
+            echo "hcrt=HCRT2.BIN"
+            echo "smoke=AIWNIOS_ARM64_HCRT_SMOKE_OK"
+            cat "$BUILD/hcrt-sha256.txt"
+          } > "$BUILD/HCRT-MANIFEST.txt"
+
+      - name: Upload ARM64 HCRT runtime artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiwnios-hcrt2-aarch64
+          path: |
+            ${{ runner.temp }}/aiwnios-arm64-hcrt/HCRT2.BIN
+            ${{ runner.temp }}/aiwnios-arm64-hcrt/HCRT2.DBG.Z
+            ${{ runner.temp }}/aiwnios-arm64-hcrt/HCRT-MANIFEST.txt
+            ${{ runner.temp }}/aiwnios-arm64-hcrt/hcrt-smoke.log
+          if-no-files-found: error
+          retention-days: 14

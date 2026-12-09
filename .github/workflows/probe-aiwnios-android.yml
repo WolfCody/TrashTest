@@ -107,9 +107,9 @@ jobs:
             -DAIWN_LTO=OFF \
             -DAIWN_SKIP_BOOTSTRAP=ON
           cmake --build "$RUNNER_TEMP/aiwnios-android-build" --target aiwnios --parallel 2
-          find "$RUNNER_TEMP/aiwnios-android-build" -type f -name aiwnios -perm -111 -print -quit > "$RUNNER_TEMP/aiwnios-bin-path"
-          test -s "$RUNNER_TEMP/aiwnios-bin-path"
-          echo "AIWNIOS_BIN=$(cat "$RUNNER_TEMP/aiwnios-bin-path")" >> "$GITHUB_ENV"
+          AIWNIOS_BIN="$RUNNER_TEMP/Aiwnios/aiwnios"
+          test -x "$AIWNIOS_BIN"
+          echo "AIWNIOS_BIN=$AIWNIOS_BIN" >> "$GITHUB_ENV"
 
       - name: Verify Android ELF ABI and dynamic dependencies
         run: |

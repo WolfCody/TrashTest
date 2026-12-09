@@ -69,13 +69,33 @@ int main(void)
     assert(weapons[1].level + weapons[2].level +
            weapons[3].level + weapons[4].level >= 1);
 
-    /* Trader button opens the shop; buying an offer consumes coins and closes it. */
+    /* The merchant appears on schedule at the configured first visit time. */
+    GameReset();
+    game.elapsed = 85.0;
+    UpdateMerchant(0.016);
+    assert(merchant.alive == 1);
+    assert(merchant.life > 0.0);
+
+    /* The trader sprite itself is tappable, not just the HUD affordance. */
+    GameReset();
+    game.coins = 100;
+    merchant.alive = 1;
+    merchant.x = 90.0;
+    merchant.y = 0.0;
+    GameHandleInput(1, -1,
+        game.screenW * 0.5 + merchant.x - game.player.x,
+        game.screenH * 0.5 + merchant.y - game.player.y);
+    assert(game.shopOpen == 1);
+
+    /* The HUD hitbox matches the visible SHOP button and an offer can be bought. */
     GameReset();
     game.coins = 100;
     merchant.alive = 1;
     merchant.x = 90.0;
     merchant.y = 0.0;
     GameHandleInput(1, -1, game.screenW - 12.0, 60.0);
+    assert(game.shopOpen == 0);
+    GameHandleInput(1, -1, game.screenW - 64.0, 64.0);
     assert(game.shopOpen == 1);
     GameHandleInput(1, -1, 50.0, 500.0);
     assert(game.shopOpen == 0);

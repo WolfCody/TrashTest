@@ -29,7 +29,6 @@ U0 ApplyPlayerDamage(F64 amount) {
     if (reduction > 0.50) reduction = 0.50;
     game.hp -= amount * (1.0 - reduction);
     if (passives[0].level > 0) game.shieldFlashWait = 0.22;
-    PlaySfx(8);
 }
 
 U0 UpdatePassives(F64 delta) {
@@ -240,7 +239,7 @@ U0 OpenChest(I64 slot) {
     I64 weaponId = 1 + (I64)(Random01(randomSeed++) * 4.0);
     if (weapons[weaponId].level >= 5) weaponId = weaponId % 4 + 1;
     GrantWeapon(weaponId);
-    game.coins += 8 + game.bossesDefeated * 2;
+    AwardCoins(8 + game.bossesDefeated * 2);
     chests[slot].alive = 0;
     game.chestBannerState = weaponId;
     game.chestBannerWait = 3.2;

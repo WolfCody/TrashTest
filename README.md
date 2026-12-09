@@ -58,4 +58,4 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Aiwnios Android port status
 
-See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. An Android embedding investigation is now authorized and will be tracked separately from the current playable path. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.
+See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. The experimental HolyC launcher is `runtime/AiwniosGameBoot.HC`; its required T: drive layout and the remaining shared-library/ARM64-boot milestones are documented there. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.

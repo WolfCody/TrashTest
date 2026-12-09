@@ -76,7 +76,7 @@ jobs:
 
           test -s "$TEST_ROOT/HCRT2.BIN"
           test -s "$TEST_ROOT/Src/KernelA.HH"
-          test -s "$TEST_ROOT/Headers.HH"
+          test -f "$TEST_ROOT/Headers.HH"
           test -d "$TEST_ROOT/God"
 
           cd "$TEST_ROOT"

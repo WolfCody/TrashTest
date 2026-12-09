@@ -99,9 +99,9 @@ jobs:
           # supplies harmless Platform* functions and emits one SDL-style
           # quit event so GameMain initializes and exits deterministically.
           mkdir -p "$TEST_ROOT/TrashSurvivors/src"
-          cp src/*.HC "$TEST_ROOT/TrashSurvivors/src/"
-          cp runtime/AiwniosGameBoot.HC "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC"
-          cp tests/aiwnios/arm64_game_hcrt_smoke.HC "$TEST_ROOT/arm64_game_hcrt_smoke.HC"
+          cp "$GITHUB_WORKSPACE"/src/*.HC "$TEST_ROOT/TrashSurvivors/src/"
+          cp "$GITHUB_WORKSPACE/runtime/AiwniosGameBoot.HC" "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC"
+          cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_hcrt_smoke.HC" "$TEST_ROOT/arm64_game_hcrt_smoke.HC"
           set +e
           timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" 2>&1 | tee "$BUILD/game-hcrt-smoke.log"
           game_status=${PIPESTATUS[0]}

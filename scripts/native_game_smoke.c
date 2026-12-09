@@ -128,6 +128,50 @@ int main(void)
     PlaySfx(9);
     assert(audio_tone_calls == previous_audio_calls);
 
+    /* Passive survival perks alter player defense, movement, pickup radius,
+     * regeneration and reward economy using the live game-state functions. */
+    GameReset();
+    game.hp = 100.0;
+    GrantPassive(0);
+    ApplyPlayerDamage(20.0);
+    assert(game.hp == 82.0);
+    GrantPassive(0);
+    GrantPassive(0);
+    GrantPassive(0);
+    GrantPassive(0);
+    assert(passives[0].level == 5);
+
+    GameReset();
+    F64 base_speed = PassiveMoveSpeed();
+    F64 base_pickup = ExperiencePickupRadius();
+    GrantPassive(1);
+    GrantPassive(2);
+    assert(PassiveMoveSpeed() > base_speed);
+    assert(ExperiencePickupRadius() > base_pickup);
+
+    GameReset();
+    game.hp = 50.0;
+    GrantPassive(3);
+    passives[3].wait = 0.0;
+    UpdatePassives(0.016);
+    assert(game.hp > 50.0);
+
+    GameReset();
+    GrantPassive(4);
+    AwardCoins(3);
+    assert(game.coins == 4);
+
+    /* The trader can sell a passive upgrade and validates its level. */
+    GameReset();
+    game.coins = 100;
+    game.shopOpen = 1;
+    game.shopOffer2 = 6;
+    game.shopPrice2 = 14;
+    PurchaseShopOffer(2);
+    assert(passives[0].level == 1);
+    assert(game.coins == 86);
+    assert(game.shopOpen == 0);
+
     puts("Native HolyC gameplay and audio-sequencer smoke test passed.");
     return 0;
 }

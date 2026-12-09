@@ -31,6 +31,18 @@ U0 Choose(I64 phase) {
         self.assertEqual(output.count("else if"), 1)
         self.assertIn("else if (phase == 1) Continue();", output)
 
+    def test_native_holyc_math_intrinsics_map_only_in_host_output(self):
+        source = """
+F64 Distance(F64 x, F64 y) {
+    return Sqrt(x * x + y * y) + Cos(x) + Sin(y) + Arg(y, x) + Floor(x);
+}
+"""
+        generated = transpile(source)
+        for name in ("sqrt(", "cos(", "sin(", "atan2(", "floor("):
+            self.assertIn(name, generated)
+        self.assertNotIn("Sqrt(", generated)
+        self.assertNotIn("Cos(", generated)
+
     def test_string_literals_are_not_rewritten_inside_arguments(self):
         source = '''
 U0 LogMessage(U8 *message) { }

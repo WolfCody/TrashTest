@@ -6,11 +6,55 @@ Crystal crystals[96];
 Chest chests[8];
 Merchant merchant;
 WeaponState weapons[5];
+PassiveState passives[5];
 I64 randomSeed = 73129;
 
 /* All composition decisions and event timing live in HolyC. SDL only mixes
  * the note events sent through PlatformAudioTone. The four-bar loop is an
  * original minor-key arcade cue (D minor / Bb / F / C). */
+U0 AwardCoins(I64 amount) {
+    game.coins += amount + passives[4].level;
+}
+
+F64 PassiveMoveSpeed() {
+    return game.moveSpeed + (F64)passives[1].level * 14.0;
+}
+
+F64 ExperiencePickupRadius() {
+    return 30.0 + (F64)passives[2].level * 24.0;
+}
+
+U0 ApplyPlayerDamage(F64 amount) {
+    F64 reduction = (F64)passives[0].level * 0.10;
+    if (reduction > 0.50) reduction = 0.50;
+    game.hp -= amount * (1.0 - reduction);
+    if (passives[0].level > 0) game.shieldFlashWait = 0.22;
+    PlaySfx(8);
+}
+
+U0 UpdatePassives(F64 delta) {
+    if (passives[3].level > 0) {
+        passives[3].wait -= delta;
+        if (passives[3].wait <= 0.0) {
+            if (game.hp < game.maxHp) {
+                game.hp = Clamp(game.hp + 3.0 + (F64)passives[3].level * 2.0,
+                                0.0, game.maxHp);
+                PlaySfx(7);
+            }
+            passives[3].wait = Clamp(22.0 - (F64)passives[3].level * 2.0,
+                                     8.0, 22.0);
+        }
+    }
+    game.shieldFlashWait -= delta;
+    if (game.shieldFlashWait < 0.0) game.shieldFlashWait = 0.0;
+}
+
+U0 GrantPassive(I64 passiveId) {
+    if (passiveId < 0 || passiveId >= 5) return;
+    if (passives[passiveId].level < 5) passives[passiveId].level += 1;
+    if (passiveId == 3) passives[passiveId].wait = 0.5;
+}
+
 U0 PlaySfx(I64 eventId) {
     if (game.audioEnabled == 0) return;
     if (eventId == 3) {
@@ -167,6 +211,8 @@ U0 GrantWeapon(I64 weaponId) {
     weapons[weaponId].wait = 0.12;
 }
 
+
+
 I64 ChooseShopWeapon(I64 start) {
     I64 attempt = 0;
     while (attempt < 4) {
@@ -183,10 +229,11 @@ U0 BuildShopOffers() {
     if (second == first && first != 5) second = ChooseShopWeapon((game.merchantVisits + 1) % 4);
     game.shopOffer0 = first;
     game.shopOffer1 = second;
-    game.shopOffer2 = 5;
+    game.shopOffer2 = 5 + game.merchantVisits % 6;
     game.shopPrice0 = first == 5 ? 9 : 12 + weapons[first].level * 8;
     game.shopPrice1 = second == 5 ? 9 : 12 + weapons[second].level * 8;
-    game.shopPrice2 = 9;
+    if (game.shopOffer2 == 5) game.shopPrice2 = 9;
+    else game.shopPrice2 = 14 + passives[game.shopOffer2 - 6].level * 7;
 }
 
 U0 OpenChest(I64 slot) {
@@ -211,7 +258,7 @@ U0 DefeatBoss() {
     boss.alive = 0;
     game.bossesDefeated += 1;
     game.kills += 5;
-    game.coins += 14;
+    AwardCoins(14);
     game.xp += 2.0;
     game.bossNextTime = game.elapsed + 75.0;
     game.bossBannerState = 2;
@@ -267,7 +314,7 @@ U0 UpdateBoss(F64 delta) {
     }
 
     if (distance < 38.0 && game.hitWait <= 0.0) {
-        game.hp -= 14.0;
+        ApplyPlayerDamage(14.0);
         game.hitWait = 0.62;
         PlaySfx(8);
     }
@@ -296,7 +343,7 @@ U0 UpdateBoss(F64 delta) {
         F64 ringGap = ringDistance - boss.pulseRadius;
         if (ringGap < 0.0) ringGap = -ringGap;
         if (boss.pulseHit == 0 && ringGap < 18.0 && game.hitWait <= 0.0) {
-            game.hp -= 18.0;
+            ApplyPlayerDamage(18.0);
             game.hitWait = 0.78;
             boss.pulseHit = 1;
             PlaySfx(8);
@@ -321,6 +368,8 @@ U0 GameReset() {
     while (i < 5) {
         weapons[i].level = 0;
         weapons[i].wait = 0.0;
+        passives[i].level = 0;
+        passives[i].wait = 0.0;
         i++;
     }
     boss.alive = 0;
@@ -353,6 +402,7 @@ U0 GameReset() {
     game.arcFlashWait = 0.0;
     game.flameFlashWait = 0.0;
     game.chestBannerWait = 0.0;
+    game.shieldFlashWait = 0.0;
     game.chestBannerState = 0;
     game.musicWait = 0.10;
     game.musicStep = 0;
@@ -418,6 +468,9 @@ U0 PurchaseShopOffer(I64 choice) {
     if (item == 5) {
         if (game.hp >= game.maxHp) return;
         game.hp = Clamp(game.hp + 35.0, 0.0, game.maxHp);
+    } else if (item >= 6 && item <= 10) {
+        if (passives[item - 6].level >= 5) return;
+        GrantPassive(item - 6);
     } else {
         if (item < 1 || item > 4 || weapons[item].level >= 5) return;
         GrantWeapon(item);
@@ -537,7 +590,7 @@ U0 ApplyAreaDamage(F64 radius, I64 amount, I64 damageBoss) {
                 SpawnCrystal(enemies[i].x, enemies[i].y);
                 enemies[i].alive = 0;
                 game.kills += 1;
-                game.coins += 1;
+                AwardCoins(1);
             }
         }
         i++;
@@ -624,6 +677,7 @@ U0 GameUpdate(F64 delta) {
     game.elapsed += delta;
     game.hitWait -= delta;
     game.spawnWait -= delta;
+    UpdatePassives(delta);
     game.attackWait -= delta;
     game.arcFlashWait -= delta;
     game.flameFlashWait -= delta;
@@ -646,8 +700,8 @@ U0 GameUpdate(F64 delta) {
 
     F64 moveLength = sqrt(game.joyX * game.joyX + game.joyY * game.joyY);
     if (moveLength > 0.01) {
-        game.player.x += game.joyX * game.moveSpeed * delta;
-        game.player.y += game.joyY * game.moveSpeed * delta;
+        game.player.x += game.joyX * PassiveMoveSpeed() * delta;
+        game.player.y += game.joyY * PassiveMoveSpeed() * delta;
     }
 
     if (game.spawnWait <= 0.0) {
@@ -677,7 +731,7 @@ U0 GameUpdate(F64 delta) {
                 targetBoss = 0;
             }
             if (squared < 27.0 * 27.0 && game.hitWait <= 0.0) {
-                game.hp -= 8.0;
+                ApplyPlayerDamage(8.0);
                 game.hitWait = 0.58;
                 PlaySfx(8);
             }
@@ -729,7 +783,7 @@ U0 GameUpdate(F64 delta) {
                             SpawnCrystal(enemies[j].x, enemies[j].y);
                             enemies[j].alive = 0;
                             game.kills += 1;
-                            game.coins += 1;
+                            AwardCoins(1);
                         }
                         break;
                     }
@@ -745,7 +799,8 @@ U0 GameUpdate(F64 delta) {
     i = 0;
     while (i < 96) {
         if (crystals[i].alive != 0 &&
-            DistanceSquared(game.player.x, game.player.y, crystals[i].x, crystals[i].y) < 900.0) {
+            DistanceSquared(game.player.x, game.player.y, crystals[i].x, crystals[i].y) <
+            ExperiencePickupRadius() * ExperiencePickupRadius()) {
             crystals[i].alive = 0;
             game.xp += 1.0;
             if (game.pickupSoundWait <= 0.0) {

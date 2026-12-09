@@ -88,6 +88,7 @@ jobs:
             -DSDL_INSTALL=ON
           cmake --build "$RUNNER_TEMP/sdl-build" --parallel 2
           cmake --install "$RUNNER_TEMP/sdl-build"
+          test -f "$RUNNER_TEMP/android-sdl/lib/cmake/SDL2/SDL2Config.cmake"
 
       - name: Apply minimal Bionic compatibility patch
         run: |
@@ -100,15 +101,15 @@ jobs:
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM="android-${ANDROID_API}" \
             -DANDROID_STL=c++_static \
-            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/android-sdl" \
+            -DSDL2_DIR="$RUNNER_TEMP/android-sdl/lib/cmake/SDL2" \
             -DCMAKE_BUILD_TYPE=Release \
             -DAIWN_BACKEND=MIR \
             -DAIWN_LTO=OFF \
             -DAIWN_SKIP_BOOTSTRAP=ON
           cmake --build "$RUNNER_TEMP/aiwnios-android-build" --target aiwnios --parallel 2
-          find "$RUNNER_TEMP/aiwnios-android-build" -type f -name aiwnios -perm -111 -print -quit > "$RUNNER_TEMP/aiwnios-bin-path"
-          test -s "$RUNNER_TEMP/aiwnios-bin-path"
-          echo "AIWNIOS_BIN=$(cat "$RUNNER_TEMP/aiwnios-bin-path")" >> "$GITHUB_ENV"
+          AIWNIOS_BIN="$RUNNER_TEMP/Aiwnios/aiwnios"
+          test -x "$AIWNIOS_BIN"
+          echo "AIWNIOS_BIN=$AIWNIOS_BIN" >> "$GITHUB_ENV"
 
       - name: Verify Android ELF ABI and dynamic dependencies
         run: |

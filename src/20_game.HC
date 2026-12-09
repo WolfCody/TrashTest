@@ -1,8 +1,11 @@
 GameState game;
 Enemy enemies[96];
 BossState boss;
-Spark sparks[64];
+Spark sparks[96];
 Crystal crystals[96];
+Chest chests[8];
+Merchant merchant;
+WeaponState weapons[5];
 I64 randomSeed = 73129;
 
 U0 SpawnEnemy(F64 directionX, F64 directionY, F64 distance) {
@@ -24,6 +27,86 @@ U0 SpawnCrystal(F64 x, F64 y) {
     crystals[slot].x = x;
     crystals[slot].y = y;
     crystals[slot].alive = 1;
+}
+
+U0 SpawnChest(F64 x, F64 y) {
+    I64 slot = 0;
+    while (slot < 8 && chests[slot].alive != 0) slot++;
+    if (slot >= 8) return;
+    chests[slot].x = x;
+    chests[slot].y = y;
+    chests[slot].alive = 1;
+}
+
+U0 SpawnChestNearPlayer() {
+    F64 angle = Random01(randomSeed++) * 6.28318530718;
+    F64 distance = 92.0 + Random01(randomSeed++) * 44.0;
+    SpawnChest(game.player.x + cos(angle) * distance, game.player.y + sin(angle) * distance);
+}
+
+U0 SpawnMerchant() {
+    F64 angle = Random01(randomSeed++) * 6.28318530718;
+    merchant.x = game.player.x + cos(angle) * 118.0;
+    merchant.y = game.player.y + sin(angle) * 118.0;
+    merchant.life = 30.0;
+    merchant.alive = 1;
+    game.merchantNextTime = game.elapsed + 115.0;
+}
+
+U0 GrantWeapon(I64 weaponId) {
+    if (weaponId < 0 || weaponId >= 5) return;
+    if (weapons[weaponId].level < 5) weapons[weaponId].level += 1;
+    weapons[weaponId].wait = 0.12;
+}
+
+I64 ChooseShopWeapon(I64 start) {
+    I64 attempt = 0;
+    while (attempt < 4) {
+        I64 candidate = (start + attempt) % 4 + 1;
+        if (weapons[candidate].level < 5) return candidate;
+        attempt++;
+    }
+    return 5;
+}
+
+U0 BuildShopOffers() {
+    I64 first = ChooseShopWeapon(game.merchantVisits % 4);
+    I64 second = ChooseShopWeapon((game.merchantVisits + 2) % 4);
+    if (second == first && first != 5) second = ChooseShopWeapon((game.merchantVisits + 1) % 4);
+    game.shopOffer0 = first;
+    game.shopOffer1 = second;
+    game.shopOffer2 = 5;
+    game.shopPrice0 = first == 5 ? 9 : 12 + weapons[first].level * 8;
+    game.shopPrice1 = second == 5 ? 9 : 12 + weapons[second].level * 8;
+    game.shopPrice2 = 9;
+}
+
+U0 OpenChest(I64 slot) {
+    I64 weaponId = 1 + (I64)(Random01(randomSeed++) * 4.0);
+    if (weapons[weaponId].level >= 5) weaponId = weaponId % 4 + 1;
+    GrantWeapon(weaponId);
+    game.coins += 8 + game.bossesDefeated * 2;
+    chests[slot].alive = 0;
+    game.chestBannerState = weaponId;
+    game.chestBannerWait = 3.2;
+}
+
+U0 DefeatBoss() {
+    I64 drop = 0;
+    while (drop < 8) {
+        F64 angle = (F64)drop * 6.28318530718 / 8.0;
+        SpawnCrystal(boss.x + cos(angle) * 28.0, boss.y + sin(angle) * 28.0);
+        drop++;
+    }
+    SpawnChest(boss.x, boss.y);
+    boss.alive = 0;
+    game.bossesDefeated += 1;
+    game.kills += 5;
+    game.coins += 14;
+    game.xp += 2.0;
+    game.bossNextTime = game.elapsed + 75.0;
+    game.bossBannerState = 2;
+    game.bossBannerWait = 3.5;
 }
 
 U0 SpawnBoss() {
@@ -53,28 +136,11 @@ U0 SpawnBoss() {
     boss.attackWait = 2.0;
     boss.pulseRadius = 0.0;
     boss.pulseLife = 0.0;
-    boss.type = game.bossesDefeated % 3;
     boss.enraged = 0;
     boss.pulseHit = 0;
     boss.alive = 1;
     game.bossNextTime = game.elapsed + 95.0;
     game.bossBannerState = 1;
-    game.bossBannerWait = 3.5;
-}
-
-U0 DefeatBoss() {
-    I64 drop = 0;
-    while (drop < 8) {
-        F64 angle = (F64)drop * 6.28318530718 / 8.0;
-        SpawnCrystal(boss.x + cos(angle) * 28.0, boss.y + sin(angle) * 28.0);
-        drop++;
-    }
-    boss.alive = 0;
-    game.bossesDefeated += 1;
-    game.kills += 5;
-    game.xp += 2.0;
-    game.bossNextTime = game.elapsed + 75.0;
-    game.bossBannerState = 2;
     game.bossBannerWait = 3.5;
 }
 
@@ -129,11 +195,18 @@ U0 GameReset() {
     while (i < 96) {
         enemies[i].alive = 0;
         crystals[i].alive = 0;
+        sparks[i].alive = 0;
         i++;
     }
     i = 0;
-    while (i < 64) {
-        sparks[i].alive = 0;
+    while (i < 8) {
+        chests[i].alive = 0;
+        i++;
+    }
+    i = 0;
+    while (i < 5) {
+        weapons[i].level = 0;
+        weapons[i].wait = 0.0;
         i++;
     }
     boss.alive = 0;
@@ -142,6 +215,9 @@ U0 GameReset() {
     boss.pulseLife = 0.0;
     boss.enraged = 0;
     boss.pulseHit = 0;
+    merchant.alive = 0;
+    merchant.life = 0.0;
+    randomSeed = 73129;
     game.player.x = 0.0;
     game.player.y = 0.0;
     game.hp = 100.0;
@@ -158,15 +234,31 @@ U0 GameReset() {
     game.bossBannerWait = 0.0;
     game.bossBannerState = 0;
     game.bossesDefeated = 0;
+    game.merchantNextTime = 85.0;
+    game.chestNextTime = 70.0;
+    game.arcFlashWait = 0.0;
+    game.flameFlashWait = 0.0;
+    game.chestBannerWait = 0.0;
+    game.chestBannerState = 0;
+    game.merchantVisits = 0;
+    game.shopOpen = 0;
+    game.shopOffer0 = 0;
+    game.shopOffer1 = 0;
+    game.shopOffer2 = 5;
+    game.shopPrice0 = 0;
+    game.shopPrice1 = 0;
+    game.shopPrice2 = 9;
     game.level = 1;
     game.damage = 1;
     game.kills = 0;
+    game.coins = 0;
     game.joyActive = 0;
     game.joyPointer = -1;
     game.joyX = 0.0;
     game.joyY = 0.0;
     game.levelUp = 0;
     game.dead = 0;
+    weapons[0].level = 1;
     game.screenW = PlatformWidth;
     game.screenH = PlatformHeight;
 }
@@ -193,6 +285,31 @@ U0 ApplyUpgrade(I64 choice) {
     }
 }
 
+U0 PurchaseShopOffer(I64 choice) {
+    I64 item = game.shopOffer0;
+    I64 price = game.shopPrice0;
+    if (choice == 1) {
+        item = game.shopOffer1;
+        price = game.shopPrice1;
+    } else if (choice == 2) {
+        item = game.shopOffer2;
+        price = game.shopPrice2;
+    }
+    if (game.coins < price) return;
+    if (item == 5) {
+        if (game.hp >= game.maxHp) return;
+        game.hp = Clamp(game.hp + 35.0, 0.0, game.maxHp);
+    } else {
+        if (item < 1 || item > 4 || weapons[item].level >= 5) return;
+        GrantWeapon(item);
+    }
+    game.coins -= price;
+    game.shopOpen = 0;
+    game.merchantVisits += 1;
+    merchant.life = 0.0;
+    merchant.alive = 0;
+}
+
 U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
     if (kind == 4) {
         game.screenW = x;
@@ -204,11 +321,34 @@ U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
             GameReset;
             return;
         }
+        if (game.shopOpen != 0) {
+            if (x > game.screenW - 90.0 && y < 100.0) {
+                game.shopOpen = 0;
+                return;
+            }
+            if (y >= game.screenH * 0.40 && y <= game.screenH * 0.82) {
+                I64 choice = 0;
+                if (x >= game.screenW / 3.0) choice = 1;
+                if (x >= game.screenW * 2.0 / 3.0) choice = 2;
+                PurchaseShopOffer(choice);
+            }
+            return;
+        }
         if (game.levelUp != 0) {
             I64 choice = 0;
             if (x >= game.screenW / 3.0) choice = 1;
             if (x >= game.screenW * 2.0 / 3.0) choice = 2;
             ApplyUpgrade(choice);
+            return;
+        }
+        if (merchant.alive != 0 &&
+            DistanceSquared(game.player.x, game.player.y, merchant.x, merchant.y) < 190.0 * 190.0 &&
+            x >= game.screenW - 118.0 && y <= 102.0) {
+            BuildShopOffers;
+            game.shopOpen = 1;
+            game.joyActive = 0;
+            game.joyX = 0.0;
+            game.joyY = 0.0;
             return;
         }
         if (game.joyActive == 0) {
@@ -242,19 +382,143 @@ U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
     }
 }
 
+U0 FireSpark(F64 targetX, F64 targetY, F64 speed, I64 weaponType, I64 damage) {
+    I64 slot = 0;
+    while (slot < 96 && sparks[slot].alive != 0) slot++;
+    if (slot >= 96) return;
+    F64 dx = targetX - game.player.x;
+    F64 dy = targetY - game.player.y;
+    F64 length = sqrt(dx * dx + dy * dy);
+    if (length < 1.0) length = 1.0;
+    sparks[slot].x = game.player.x;
+    sparks[slot].y = game.player.y;
+    sparks[slot].vx = dx / length * speed;
+    sparks[slot].vy = dy / length * speed;
+    sparks[slot].life = 1.6;
+    sparks[slot].damage = damage;
+    sparks[slot].weaponType = weaponType;
+    sparks[slot].alive = 1;
+}
+
+U0 FireSparkAngle(F64 angle, F64 speed, I64 damage) {
+    FireSpark(game.player.x + cos(angle) * 100.0,
+              game.player.y + sin(angle) * 100.0,
+              speed, 3, damage);
+}
+
+U0 ApplyAreaDamage(F64 radius, I64 amount, I64 damageBoss) {
+    I64 i = 0;
+    F64 radiusSquared = radius * radius;
+    while (i < 96) {
+        if (enemies[i].alive != 0 &&
+            DistanceSquared(game.player.x, game.player.y, enemies[i].x, enemies[i].y) < radiusSquared) {
+            enemies[i].hp -= (F64)amount;
+            if (enemies[i].hp <= 0.0) {
+                SpawnCrystal(enemies[i].x, enemies[i].y);
+                enemies[i].alive = 0;
+                game.kills += 1;
+                game.coins += 1;
+            }
+        }
+        i++;
+    }
+    if (damageBoss != 0 && boss.alive != 0 &&
+        DistanceSquared(game.player.x, game.player.y, boss.x, boss.y) < (radius + 36.0) * (radius + 36.0)) {
+        boss.hp -= (F64)amount;
+        if (boss.hp <= 0.0) DefeatBoss;
+    }
+}
+
+U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
+    I64 i = 0;
+    while (i < 5) {
+        if (weapons[i].wait > 0.0) weapons[i].wait -= delta;
+        i++;
+    }
+
+    if (hasTarget != 0 && game.attackWait <= 0.0) {
+        FireSpark(targetX, targetY, 560.0, 0, game.damage);
+        game.attackWait = game.attackPeriod;
+    }
+
+    if (weapons[1].level > 0 && weapons[1].wait <= 0.0) {
+        ApplyAreaDamage(48.0 + (F64)weapons[1].level * 13.0,
+                        game.damage + weapons[1].level, 1);
+        weapons[1].wait = Clamp(0.78 - (F64)weapons[1].level * 0.09, 0.28, 0.78);
+    }
+
+    if (weapons[2].level > 0 && weapons[2].wait <= 0.0) {
+        ApplyAreaDamage(128.0 + (F64)weapons[2].level * 15.0,
+                        game.damage * 2 + weapons[2].level * 2, 1);
+        game.arcFlashWait = 0.30;
+        weapons[2].wait = Clamp(4.5 - (F64)weapons[2].level * 0.58, 1.8, 4.5);
+    }
+
+    if (weapons[3].level > 0 && weapons[3].wait <= 0.0 && hasTarget != 0) {
+        F64 angle = atan2(targetY - game.player.y, targetX - game.player.x);
+        I64 shotCount = 2 + weapons[3].level;
+        if (shotCount > 7) shotCount = 7;
+        I64 shot = 0;
+        F64 spread = 0.12 + (F64)weapons[3].level * 0.035;
+        while (shot < shotCount) {
+            F64 offset = ((F64)shot - (F64)(shotCount - 1) * 0.5) * spread;
+            FireSparkAngle(angle + offset, 520.0, game.damage + weapons[3].level);
+            shot++;
+        }
+        weapons[3].wait = Clamp(1.95 - (F64)weapons[3].level * 0.18, 0.75, 1.95);
+    }
+
+    if (weapons[4].level > 0 && weapons[4].wait <= 0.0) {
+        ApplyAreaDamage(86.0 + (F64)weapons[4].level * 13.0,
+                        game.damage + weapons[4].level * 2, 1);
+        game.flameFlashWait = 0.42;
+        weapons[4].wait = Clamp(3.6 - (F64)weapons[4].level * 0.42, 1.7, 3.6);
+    }
+}
+
+U0 UpdateChests() {
+    I64 i = 0;
+    while (i < 8) {
+        if (chests[i].alive != 0 &&
+            DistanceSquared(game.player.x, game.player.y, chests[i].x, chests[i].y) < 38.0 * 38.0) {
+            OpenChest(i);
+        }
+        i++;
+    }
+}
+
+U0 UpdateMerchant(F64 delta) {
+    if (merchant.alive != 0) {
+        merchant.life -= delta;
+        if (merchant.life <= 0.0) merchant.alive = 0;
+    } else if (game.elapsed >= game.merchantNextTime) {
+        SpawnMerchant;
+    }
+}
+
 U0 GameUpdate(F64 delta) {
-    if (game.dead != 0 || game.levelUp != 0) return;
+    if (game.dead != 0 || game.levelUp != 0 || game.shopOpen != 0) return;
     game.elapsed += delta;
     game.hitWait -= delta;
     game.spawnWait -= delta;
     game.attackWait -= delta;
+    game.arcFlashWait -= delta;
+    game.flameFlashWait -= delta;
+    game.chestBannerWait -= delta;
+    if (game.arcFlashWait < 0.0) game.arcFlashWait = 0.0;
+    if (game.flameFlashWait < 0.0) game.flameFlashWait = 0.0;
+    if (game.chestBannerWait < 0.0) game.chestBannerWait = 0.0;
 
     if (game.bossBannerWait > 0.0) {
         game.bossBannerWait -= delta;
         if (game.bossBannerWait <= 0.0) game.bossBannerState = 0;
     }
-    if (boss.alive == 0 && game.elapsed >= game.bossNextTime) {
-        SpawnBoss;
+    if (boss.alive == 0 && game.elapsed >= game.bossNextTime) SpawnBoss;
+
+    UpdateMerchant(delta);
+    if (game.elapsed >= game.chestNextTime) {
+        SpawnChestNearPlayer;
+        game.chestNextTime = game.elapsed + 82.0;
     }
 
     F64 moveLength = sqrt(game.joyX * game.joyX + game.joyY * game.joyY);
@@ -298,44 +562,27 @@ U0 GameUpdate(F64 delta) {
     }
 
     UpdateBoss(delta);
+    F64 targetX = game.player.x;
+    F64 targetY = game.player.y;
+    if (nearest >= 0) {
+        targetX = enemies[nearest].x;
+        targetY = enemies[nearest].y;
+    }
     if (boss.alive != 0) {
         F64 bossDistance = DistanceSquared(game.player.x, game.player.y, boss.x, boss.y);
         if (bossDistance < nearestDistance) {
             nearestDistance = bossDistance;
             nearest = -1;
             targetBoss = 1;
+            targetX = boss.x;
+            targetY = boss.y;
         }
     }
-
-    if (game.attackWait <= 0.0 && (nearest >= 0 || targetBoss != 0)) {
-        I64 slot = 0;
-        while (slot < 64 && sparks[slot].alive != 0) slot++;
-        if (slot < 64) {
-            F64 targetX = game.player.x;
-            F64 targetY = game.player.y;
-            if (targetBoss != 0) {
-                targetX = boss.x;
-                targetY = boss.y;
-            } else if (nearest >= 0) {
-                targetX = enemies[nearest].x;
-                targetY = enemies[nearest].y;
-            }
-            F64 dx = targetX - game.player.x;
-            F64 dy = targetY - game.player.y;
-            F64 length = sqrt(dx * dx + dy * dy);
-            if (length < 1.0) length = 1.0;
-            sparks[slot].x = game.player.x;
-            sparks[slot].y = game.player.y;
-            sparks[slot].vx = dx / length * 560.0;
-            sparks[slot].vy = dy / length * 560.0;
-            sparks[slot].life = 1.6;
-            sparks[slot].alive = 1;
-        }
-        game.attackWait = game.attackPeriod;
-    }
+    I64 hasTarget = nearest >= 0 || targetBoss != 0;
+    UpdateWeapons(delta, targetX, targetY, hasTarget);
 
     i = 0;
-    while (i < 64) {
+    while (i < 96) {
         if (sparks[i].alive != 0) {
             sparks[i].x += sparks[i].vx * delta;
             sparks[i].y += sparks[i].vy * delta;
@@ -345,7 +592,7 @@ U0 GameUpdate(F64 delta) {
             } else if (boss.alive != 0 &&
                        DistanceSquared(sparks[i].x, sparks[i].y, boss.x, boss.y) < 34.0 * 34.0) {
                 sparks[i].alive = 0;
-                boss.hp -= (F64)game.damage;
+                boss.hp -= (F64)sparks[i].damage;
                 if (boss.hp <= 0.0) DefeatBoss;
             } else {
                 I64 j = 0;
@@ -353,11 +600,12 @@ U0 GameUpdate(F64 delta) {
                     if (enemies[j].alive != 0 &&
                         DistanceSquared(sparks[i].x, sparks[i].y, enemies[j].x, enemies[j].y) < 400.0) {
                         sparks[i].alive = 0;
-                        enemies[j].hp -= (F64)game.damage;
+                        enemies[j].hp -= (F64)sparks[i].damage;
                         if (enemies[j].hp <= 0.0) {
                             SpawnCrystal(enemies[j].x, enemies[j].y);
                             enemies[j].alive = 0;
                             game.kills += 1;
+                            game.coins += 1;
                         }
                         break;
                     }
@@ -367,6 +615,8 @@ U0 GameUpdate(F64 delta) {
         }
         i++;
     }
+
+    UpdateChests;
 
     i = 0;
     while (i < 96) {
@@ -387,5 +637,6 @@ U0 GameUpdate(F64 delta) {
         game.hp = 0.0;
         game.dead = 1;
         game.joyActive = 0;
+        game.shopOpen = 0;
     }
 }

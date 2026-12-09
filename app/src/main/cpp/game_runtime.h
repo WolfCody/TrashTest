@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <math.h>
 #include <SDL.h>
 
 #ifdef __cplusplus

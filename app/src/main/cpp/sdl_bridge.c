@@ -1,5 +1,7 @@
 #include "game_runtime.h"
 
+#include <SDL.h>
+
 #include <math.h>
 #include <stdint.h>
 #include <string.h>

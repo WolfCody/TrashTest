@@ -2,7 +2,6 @@
 
 #include <stdint.h>
 #include <math.h>
-#include <SDL.h>
 
 #ifdef __cplusplus
 #error "The game runtime must be compiled as C, not C++."

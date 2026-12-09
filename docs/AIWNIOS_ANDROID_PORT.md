@@ -58,3 +58,66 @@ The NDK/CMake/SDL2 build dependencies are temporary porting infrastructure for t
 - Build a genuine `libmain.so` with the required Android native entry point; produce a valid binary manifest, package/sign an APK, and install/launch it on an Android device.
 
 Until those milestones pass, the existing SDL2 APK remains the last verified playable build. The Aiwnios artifact is a successful Android compiler-port proof, not a replacement APK.
+
+## Embedded game boot experiment — 2026-12-09
+
+An experimental HolyC launcher now exists at `runtime/AiwniosGameBoot.HC`. It includes the six game source files from the packaged T: drive in dependency order and calls `GameMain(0, 0)`. The expected layout is:
+
+```text
+T:/
+  HCRT2.BIN
+  HCRT2.DBG.Z              (optional for execution; useful for diagnostics)
+  Src/KernelA.HH
+  TrashSurvivors/
+    src/
+      00_types.HC
+      01_platform.HC
+      10_primitives.HC
+      20_game.HC
+      30_render.HC
+      99_entry.HC
+    AiwniosGameBoot.HC
+```
+
+Aiwnios' `FULL_PACKAGE.HC` command-line path exposes `CmdLineBootFileCnt` / `CmdLineBootFiles` and includes each supplied boot file through `ExePrint2`. This confirms a source-level route for launching a HolyC game entry file after the runtime is booted. A repository unit test checks the launcher’s include order and entry call; this is a static packaging check, **not yet an execution test**.
+
+### Integration work still required
+
+1. **Shared Android library:** upstream currently defines `add_executable(aiwnios ...)` and a monolithic `main()`. The app needs an Android-loadable shared library and an SDL entry wrapper that invokes an exported Aiwnios runner without starting an unrelated desktop window.
+2. **ARM64 boot image:** the successful Android probe used `AIWN_SKIP_BOOTSTRAP=ON`, so it did not create `HCRT2.BIN`. The runtime's `Boot()` reads `HCRT2.BIN` from the T: drive and then loads that image. An ordinary PIE compiler executable cannot stand in for this file.
+3. **Packaged T: drive:** include the matching ARM64 `HCRT2.BIN`, `Src/KernelA.HH`, required Aiwnios source/runtime assets, and the game source at the paths expected by the boot script. Map this tree into the Android app's private storage.
+4. **Platform ABI bridge:** the game's `Platform*` declarations need verified Aiwnios-compatible C symbol imports or explicit FFI wrappers for SDL window, timing, input, drawing and audio output. The existing SDL adapter cannot simply be assumed to be ABI-compatible with Aiwnios' runtime.
+5. **In-process proof:** execute a tiny HolyC smoke function first, then the game boot file, inside the actual Android process. Confirm SDL lifecycle, touch input, audio, JIT executable-memory policy and clean shutdown before replacing the playable transpiler path.
+
+The current APK deliberately remains on the last verified transpiled path. The new launcher is a prepared integration asset, not a claim that Aiwnios already runs the game.
+
+
+## Verified Aiwnios-to-game platform ABI bridge — 2026-12-09
+
+The embedded-runtime CI milestone now builds a pinned Aiwnios ARM64 static archive. The Android app still uses the existing SDLActivity lifecycle, so the next integration step is to bind the game API to Aiwnios' C-import stack ABI before replacing the transpiled path.
+
+The app now contains `aiwnios_game_symbols.c`, which registers all eleven game `Platform*` imports with Aiwnios through the `AiwniosRegisterGameSymbols` callback. The adapter covers:
+- integer return values and the `U0`/void return flag;
+- `F64` parameters and return values marshalled as IEEE-754 64-bit slots;
+- pointer arguments used by the event polling function;
+- drawing, clock, input, lifecycle and audio functions.
+
+A native host smoke test calls each registered wrapper through the same stack-array ABI, checking symbol names, arity, return flags, pointer writes, double bit patterns, colors and audio arguments. The Android build compiles the adapter into `libmain.so`.
+
+**Scope:** this verifies the platform-import ABI adapter and packages it into the existing APK. It does not yet link the Aiwnios archive into `libmain.so`, generate the matching `HCRT2.BIN`, or execute the game boot script through Aiwnios on the device. The production APK remains on the already verified transpiled HolyC path until those runtime steps pass.
+
+
+## Aiwnios static runtime linked into Android libmain.so — 2026-12-09
+
+The Android APK workflow now fetches the pinned Aiwnios source, applies the tested Bionic/embedding adapters, and builds Aiwnios as an AArch64 PIC static library inside the app's native CMake graph. The library is linked into the Android `libmain.so`, and CI inspects the resulting shared object to require both the `AiwniosMain` entry point and `AiwniosRegisterGameSymbols` host callback.
+
+The Android ABI filter is now `arm64-v8a` only because the pinned Aiwnios compiler/runtime target and its generated code are AArch64; keeping a 32-bit ARM APK slice would create a misleading unsupported build.
+
+**Runtime status:** this change proves that the real Aiwnios core and the game's platform-import bridge coexist in the app's Android shared library. The existing SDL `SDL_main` still starts the tested transpiled game by default. The next proof is to create/load the matching ARM64 `HCRT2.BIN` and invoke `AiwniosMain` with `AiwniosGameBoot.HC` inside the app process. This avoids switching the normal game path before the in-process runtime test is complete.
+
+
+## Native AArch64 HCRT bootstrap — 2026-12-09
+
+A dedicated GitHub Actions workflow now builds the pinned Aiwnios revision on a native `ubuntu-24.04-arm` runner, invokes the upstream CMake/bootstrap helper, and requires both `HCRT2.BIN` and `HCRT2.DBG.Z` to be produced. It also runs a standalone `.HC` program through `aiwnios -c` and checks its output before uploading the image and provenance manifest.
+
+This proves that the pinned Aiwnios compiler can bootstrap and execute HolyC on native Linux AArch64. It is an important architecture-matched validation step, but it is **not yet proof of Android/Bionic compatibility**: the generated HCRT still needs to be loaded by the embedded runtime inside the Android app, with the app's SDL lifecycle and registered `Platform*` host functions. The normal game entrypoint remains on the tested transpiled path until that device-level step is verified.

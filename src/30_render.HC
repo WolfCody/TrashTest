@@ -4,8 +4,8 @@ U0 DrawRing(F64 centerX, F64 centerY, F64 radius, U8 r, U8 g, U8 b) {
     F64 oldY = centerY;
     while (i <= 32) {
         F64 angle = (F64)i * 6.28318530718 / 32.0;
-        F64 newX = centerX + cos(angle) * radius;
-        F64 newY = centerY + sin(angle) * radius;
+        F64 newX = centerX + Cos(angle) * radius;
+        F64 newY = centerY + Sin(angle) * radius;
         PlatformLine(oldX, oldY, newX, newY, r, g, b, 230);
         oldX = newX;
         oldY = newY;
@@ -29,8 +29,10 @@ U0 DrawDiamond(F64 x, F64 y, F64 size, U8 r, U8 g, U8 b) {
 
 U0 DrawGrid() {
     F64 spacing = 56.0;
-    F64 offsetX = fmod(game.screenW * 0.5 - game.player.x, spacing);
-    F64 offsetY = fmod(game.screenH * 0.5 - game.player.y, spacing);
+    F64 offsetX = game.screenW * 0.5 - game.player.x;
+    F64 offsetY = game.screenH * 0.5 - game.player.y;
+    offsetX -= Floor(offsetX / spacing) * spacing;
+    offsetY -= Floor(offsetY / spacing) * spacing;
     F64 x = offsetX;
     while (x < game.screenW) {
         if (x >= 0.0) PlatformLine(x, 0.0, x, game.screenH, 27, 36, 54, 255);
@@ -156,7 +158,7 @@ U0 DrawWeaponEffects(F64 centerX, F64 centerY) {
         I64 blade = 0;
         while (blade < 4 + weapons[1].level) {
             F64 angle = game.elapsed * 3.2 + (F64)blade * 6.28318530718 / (4.0 + (F64)weapons[1].level);
-            DrawDiamond(centerX + cos(angle) * radius, centerY + sin(angle) * radius, 7.0, 220, 235, 255);
+            DrawDiamond(centerX + Cos(angle) * radius, centerY + Sin(angle) * radius, 7.0, 220, 235, 255);
             blade++;
         }
     }
@@ -167,6 +169,32 @@ U0 DrawWeaponEffects(F64 centerX, F64 centerY) {
     if (game.flameFlashWait > 0.0) {
         F64 radius = 86.0 + (F64)weapons[4].level * 13.0;
         DrawRing(centerX, centerY, radius, 255, 124, 65);
+    }
+    if (game.frostFlashWait > 0.0) {
+        F64 radius = 88.0 + (F64)weapons[5].level * 14.0;
+        DrawRing(centerX, centerY, radius, 122, 218, 255);
+        DrawRing(centerX, centerY, radius * 0.66, 188, 244, 255);
+    }
+    if (game.meteorFlashWait > 0.0) {
+        F64 x = centerX + game.meteorX - game.player.x;
+        F64 y = centerY + game.meteorY - game.player.y;
+        F64 radius = 78.0 + (F64)weapons[6].level * 13.0;
+        DrawRing(x, y, radius, 255, 130, 69);
+        DrawRing(x, y, radius * 0.58, 255, 205, 112);
+        DrawDiamond(x, y, 17.0, 255, 225, 150);
+    }
+    if (game.chainFlashWait > 0.0 && chainPointCount > 1) {
+        I64 link = 1;
+        while (link < chainPointCount) {
+            F64 x1 = centerX + chainPoints[link - 1].x - game.player.x;
+            F64 y1 = centerY + chainPoints[link - 1].y - game.player.y;
+            F64 x2 = centerX + chainPoints[link].x - game.player.x;
+            F64 y2 = centerY + chainPoints[link].y - game.player.y;
+            PlatformLine(x1, y1, x2, y2, 77, 190, 255, 255);
+            PlatformLine(x1, y1, x2, y2, 208, 244, 255, 255);
+            DrawRing(x2, y2, 8.0, 112, 206, 255);
+            link++;
+        }
     }
 }
 
@@ -196,8 +224,13 @@ U0 DrawWorld() {
             F64 x = centerX + enemies[i].x - game.player.x;
             F64 y = centerY + enemies[i].y - game.player.y;
             if (x > -30.0 && x < game.screenW + 30.0 && y > -30.0 && y < game.screenH + 30.0) {
-                PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 224, 65, 82, 255);
-                PlatformRect(x - 5.0, y - 5.0, 10.0, 10.0, 126, 36, 57, 255);
+                if (enemies[i].slowWait > 0.0) {
+                    PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 83, 177, 246, 255);
+                    PlatformRect(x - 5.0, y - 5.0, 10.0, 10.0, 42, 100, 190, 255);
+                } else {
+                    PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 224, 65, 82, 255);
+                    PlatformRect(x - 5.0, y - 5.0, 10.0, 10.0, 126, 36, 57, 255);
+                }
             }
         }
         i++;
@@ -242,17 +275,20 @@ U0 DrawPassiveStrip() {
 U0 DrawWeaponStrip() {
     F64 y = game.screenH - 54.0;
     F64 gap = 3.0;
-    F64 width = (game.screenW - 6.0 * gap) / 5.0;
+    F64 width = (game.screenW - 9.0 * gap) / 8.0;
     I64 i = 0;
-    while (i < 5) {
+    while (i < 8) {
         if (weapons[i].level > 0) {
             F64 x = gap + (F64)i * (width + gap);
             PlatformRect(x, y, width, 22.0, 24, 34, 48, 230);
-            if (i == 0) DrawText("BOLT", x + 4.0, y + 5.0, 1.5, 130, 222, 255);
-            else if (i == 1) DrawText("ORB", x + 4.0, y + 5.0, 1.5, 204, 225, 255);
-            else if (i == 2) DrawText("ARC", x + 4.0, y + 5.0, 1.5, 120, 205, 255);
-            else if (i == 3) DrawText("SHARD", x + 4.0, y + 5.0, 1.5, 255, 190, 104);
-            else DrawText("FLAME", x + 4.0, y + 5.0, 1.5, 255, 143, 89);
+            if (i == 0) DrawText("BOLT", x + 4.0, y + 5.0, 1.25, 130, 222, 255);
+            else if (i == 1) DrawText("ORB", x + 4.0, y + 5.0, 1.25, 204, 225, 255);
+            else if (i == 2) DrawText("ARC", x + 4.0, y + 5.0, 1.25, 120, 205, 255);
+            else if (i == 3) DrawText("SHARD", x + 4.0, y + 5.0, 1.15, 255, 190, 104);
+            else if (i == 4) DrawText("FLAME", x + 4.0, y + 5.0, 1.15, 255, 143, 89);
+            else if (i == 5) DrawText("FROST", x + 4.0, y + 5.0, 1.15, 135, 220, 255);
+            else if (i == 6) DrawText("MET", x + 4.0, y + 5.0, 1.25, 255, 165, 95);
+            else DrawText("ZAP", x + 4.0, y + 5.0, 1.25, 154, 197, 255);
             DrawInt(weapons[i].level, x + width - 13.0, y + 5.0, 1.5, 255, 255, 255);
         }
         i++;
@@ -320,7 +356,10 @@ U0 DrawHud() {
         if (game.chestBannerState == 1) DrawText("ORBIT BLADES", game.screenW * 0.5 - 48.0, bannerY + 19.0, 1.6, 206, 229, 255);
         else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, bannerY + 19.0, 1.6, 120, 205, 255);
         else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, bannerY + 19.0, 1.6, 255, 190, 104);
-        else DrawText("FLAME RING", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 255, 143, 89);
+        else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 255, 143, 89);
+        else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 135, 220, 255);
+        else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, bannerY + 19.0, 1.6, 255, 165, 95);
+        else DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, bannerY + 19.0, 1.6, 154, 197, 255);
     }
 
     F64 xpRatio = Clamp(game.xp / game.xpNeed, 0.0, 1.0);
@@ -385,34 +424,51 @@ U0 DrawShop() {
             DrawText("RING", x + 7.0, cardY + 45.0, 1.8, 255, 145, 91);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(weapons[4].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 5) {
+            DrawText("FROST", x + 7.0, cardY + 25.0, 1.8, 135, 220, 255);
+            DrawText("NOVA", x + 7.0, cardY + 45.0, 1.8, 135, 220, 255);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[5].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
         } else if (item == 6) {
+            DrawText("METEOR", x + 7.0, cardY + 25.0, 1.8, 255, 165, 95);
+            DrawText("STRIKE", x + 7.0, cardY + 45.0, 1.8, 255, 165, 95);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[6].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 7) {
+            DrawText("THUNDER", x + 7.0, cardY + 25.0, 1.8, 154, 197, 255);
+            DrawText("CHAIN", x + 7.0, cardY + 45.0, 1.8, 154, 197, 255);
+            DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
+            DrawInt(weapons[7].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
+        } else if (item == 8) {
+            DrawText("HEAL", x + 7.0, cardY + 32.0, 1.8, 147, 245, 172);
+            DrawText("35 HP", x + 7.0, cardY + 55.0, 1.8, 147, 245, 172);
+        } else if (item == 9) {
             DrawText("SHIELD", x + 7.0, cardY + 25.0, 1.7, 137, 209, 255);
             DrawText("GUARD", x + 7.0, cardY + 45.0, 1.7, 137, 209, 255);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(passives[0].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
-        } else if (item == 7) {
+        } else if (item == 10) {
             DrawText("SWIFT", x + 7.0, cardY + 25.0, 1.7, 160, 245, 190);
             DrawText("STEP", x + 7.0, cardY + 45.0, 1.7, 160, 245, 190);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(passives[1].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
-        } else if (item == 8) {
+        } else if (item == 11) {
             DrawText("XP", x + 7.0, cardY + 25.0, 1.7, 120, 205, 255);
             DrawText("MAGNET", x + 7.0, cardY + 45.0, 1.7, 120, 205, 255);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(passives[2].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
-        } else if (item == 9) {
+        } else if (item == 12) {
             DrawText("VITAL", x + 7.0, cardY + 25.0, 1.7, 171, 245, 174);
             DrawText("BLOOM", x + 7.0, cardY + 45.0, 1.7, 171, 245, 174);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(passives[3].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
-        } else if (item == 10) {
+        } else if (item == 13) {
             DrawText("FORTUNE", x + 7.0, cardY + 25.0, 1.7, 255, 215, 133);
             DrawText("CHARM", x + 7.0, cardY + 45.0, 1.7, 255, 215, 133);
             DrawText("LV", x + 7.0, cardY + 73.0, 1.5, 168, 186, 210);
             DrawInt(passives[4].level, x + 29.0, cardY + 73.0, 1.5, 255, 255, 255);
         } else {
-            DrawText("HEAL", x + 7.0, cardY + 32.0, 1.8, 147, 245, 172);
-            DrawText("35 HP", x + 7.0, cardY + 55.0, 1.8, 147, 245, 172);
+            DrawText("UPGRADE", x + 7.0, cardY + 32.0, 1.8, 147, 245, 172);
         }
         DrawText("COST", x + 7.0, cardY + cardH - 48.0, 1.4, 172, 190, 213);
         DrawInt(price, x + 7.0, cardY + cardH - 27.0, 2.0, 255, 229, 164);

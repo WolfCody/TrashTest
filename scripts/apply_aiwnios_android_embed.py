@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Apply the pinned Aiwnios Android embedding changes with strict anchor checks.
+"""Apply guarded, revision-pinned Aiwnios changes for the Android embedding target.
 
-The original checked-in .patch used bare "@@" hunk markers and was rejected by
-git apply. This script performs the same small, version-pinned transformations
-only when every expected upstream fragment occurs exactly once.
+The former .patch contained incomplete bare "@@" hunk headers, which git apply
+cannot parse. Each transformation below requires one exact upstream anchor.
 """
 from __future__ import annotations
 
@@ -12,22 +11,20 @@ from pathlib import Path
 
 
 def replace_once(path: Path, old: str, new: str) -> None:
-    text = path.read_text(encoding="utf-8")
-    if new in text:
-        return  # idempotent when a CI step is retried in the same workspace
-    count = text.count(old)
+    source = path.read_text(encoding="utf-8")
+    if new in source:
+        return
+    count = source.count(old)
     if count != 1:
         raise RuntimeError(
-            f"{path}: expected exactly one upstream anchor, found {count}: "
-            f"{old[:100]!r}"
+            f"{path}: expected one upstream anchor, found {count}: {old[:100]!r}"
         )
-    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
 
 def apply(root: Path) -> None:
-    cmake = root / "CMakeLists.txt"
     replace_once(
-        cmake,
+        root / "CMakeLists.txt",
         'option(AIWN_BOOT_DEBUG "Run the bootstrap with -db" ON)\n',
         '''option(AIWN_BOOT_DEBUG "Run the bootstrap with -db" ON)
 
@@ -41,7 +38,7 @@ endif ()
 ''',
     )
     replace_once(
-        cmake,
+        root / "CMakeLists.txt",
         '''else ()
   find_package(SDL2 REQUIRED)
   if (NOT SDL2_FOUND)
@@ -60,10 +57,8 @@ endif ()
   if (NOT SDL2_FOUND)
 ''',
     )
-
-    c_cmake = root / "c" / "CMakeLists.txt"
     replace_once(
-        c_cmake,
+        root / "c" / "CMakeLists.txt",
         'add_executable(aiwnios ${C_SOURCES})\n',
         '''if (AIWN_EMBEDDED_RUNTIME)
   add_library(aiwnios STATIC ${C_SOURCES})
@@ -169,10 +164,8 @@ static int aiwnios_game_symbols_registered;
   } else {
 ''',
     )
-
-    package = root / "Src" / "FULL_PACKAGE.HC"
     replace_once(
-        package,
+        root / "Src" / "FULL_PACKAGE.HC",
         '''  if (CmdLineBootFileCnt)
     ExePrint2("Exit;\\n");
   Fs->task_end_cb=NULL;

@@ -71,6 +71,15 @@ jobs:
             scripts/native_game_smoke.c -lm -o /tmp/trash-survivors-smoke
           /tmp/trash-survivors-smoke
 
+      - name: Verify Aiwnios platform symbol ABI bridge on host
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror=return-type \
+            -Iapp/src/main/cpp \
+            scripts/aiwnios_game_symbols_smoke.c \
+            app/src/main/cpp/aiwnios_game_symbols.c \
+            -lm -o /tmp/aiwnios-platform-symbol-smoke
+          /tmp/aiwnios-platform-symbol-smoke
+
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 

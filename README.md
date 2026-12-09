@@ -10,9 +10,9 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 - Five weapon families are available: Scrap Bolt (starting targeted projectile), Orbit Blades (repeating close-range damage), Arc Pulse (wide electrical burst), Shard Burst (multi-projectile fan) and Flame Ring (short-range area attack). Weapon levels improve counts, power, radius or cooldowns.
 - Experience crystals grant level-ups with damage, attack-speed and movement upgrades. Weapon drops from chests and the merchant provide a second progression path.
 - **Treasure chests** appear on a timer and are guaranteed boss rewards. Walking close opens a chest, grants a weapon upgrade and adds coins.
-- **The trader** periodically appears near Jack. When close, tap SHOP to pause the action and choose between two weapon upgrades or a health refill. Enemy defeats and bosses award coins.
+- **The trader** periodically appears near Jack. When close, tap SHOP to pause the action and choose between the existing progression offers, a health refill, or one of five passive survival perks. Perks include damage reduction, movement speed, experience pickup range, periodic healing and bonus coins. Enemy defeats and bosses award coins.
 - **Boss encounters:** the first boss arrives at 60 seconds; after each defeat, the next encounter is scheduled 75 seconds later. Three archetypes rotate: Scrap Titan, Ash Stalker and Iron Warden. Each has different health/speed/attack timing, a visible health bar, a radial shockwave and an enrage phase at half health.
-- Health, XP, level, timer, kills, coins, weapon loadout, boss warnings/health and restart state are rendered with primitive SDL2 shapes and the built-in bitmap glyph table.
+- Health, XP, level, timer, kills, coins, active progression and passive perk levels, boss warnings/health and restart state are rendered with primitive SDL2 shapes and the built-in bitmap glyph table.
 - **Original procedural soundtrack:** HolyC schedules a four-bar minor-key arcade motif with bass pulses, sustained chord tones and a repeating lead. Boss encounters add a lower rhythmic layer. No third-party song or audio recording is bundled.
 - **Gameplay sound effects:** HolyC triggers distinct abstract synth cues for attacks, crystal pickups, chest rewards, boss arrival/defeat/enrage, damage, merchant arrival, purchases and level-ups. SDL2 provides optional low-level audio playback; gameplay and musical sequencing remain in `.HC`.
 
@@ -27,7 +27,7 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 
 ## Language boundary and runtime status
 
-- `src/**/*.HC`: all game state, simulation, movement, spawning, enemy/boss AI, collision math, weapon attack logic, merchant/chest economy, progression, input interpretation, original music sequencing, event-to-sound mapping, Jack/boss/weapon drawing and in-game UI.
+- `src/**/*.HC`: all game state, simulation, movement, spawning, enemy/boss AI, collision math, existing attack logic, passive perk effects, merchant/chest economy, progression, input interpretation, original music sequencing, event-to-sound mapping, Jack/boss/effect drawing and in-game UI.
 - `scripts/holyc_transpile.py`: build-time source transformation only. It maps the documented subset (`U0`, `I64`, `F64`, `U8`, named class blocks, implicit standalone string output and bare zero-argument calls) to C equivalents. It is not a full TempleOS HolyC compiler.
 - `scripts/holyc_lint.py`: rejects accidental C-style type spellings, C headers, `struct` and `void main()` in the HolyC game source.
 - `app/src/main/cpp/sdl_bridge.c`: platform-only SDL2 adapter (window/lifecycle support, primitive drawing calls, touch/mouse event conversion, SDL entry point and a small polyphonic tone mixer). It contains no game rules or musical sequence.

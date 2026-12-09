@@ -99,6 +99,21 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("PlatformAudioTone", self.game)
         self.assertIn("game.audioEnabled = 1", self.game)
 
+    def test_aiwnios_boot_entry_loads_game_sources_in_runtime_order(self) -> None:
+        boot = (ROOT / "runtime" / "AiwniosGameBoot.HC").read_text(encoding="utf-8")
+        expected = (
+            "00_types.HC",
+            "01_platform.HC",
+            "10_primitives.HC",
+            "20_game.HC",
+            "30_render.HC",
+            "99_entry.HC",
+        )
+        positions = [boot.index(name) for name in expected]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn('T:/TrashSurvivors/src/', boot)
+        self.assertIn("GameMain(0, 0);", boot)
+
     def test_all_gameplay_and_sprite_sources_transpile_together(self) -> None:
         generated = transpile(self.all_source)
         self.assertIn("typedef struct BossState", generated)

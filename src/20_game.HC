@@ -148,13 +148,13 @@ U0 SpawnChest(F64 x, F64 y) {
 U0 SpawnChestNearPlayer() {
     F64 angle = Random01(randomSeed++) * 6.28318530718;
     F64 distance = 92.0 + Random01(randomSeed++) * 44.0;
-    SpawnChest(game.player.x + cos(angle) * distance, game.player.y + sin(angle) * distance);
+    SpawnChest(game.player.x + Cos(angle) * distance, game.player.y + Sin(angle) * distance);
 }
 
 U0 SpawnMerchant() {
     F64 angle = Random01(randomSeed++) * 6.28318530718;
-    merchant.x = game.player.x + cos(angle) * 118.0;
-    merchant.y = game.player.y + sin(angle) * 118.0;
+    merchant.x = game.player.x + Cos(angle) * 118.0;
+    merchant.y = game.player.y + Sin(angle) * 118.0;
     merchant.life = 30.0;
     merchant.alive = 1;
     PlaySfx(10);
@@ -204,7 +204,7 @@ U0 DefeatBoss() {
     I64 drop = 0;
     while (drop < 8) {
         F64 angle = (F64)drop * 6.28318530718 / 8.0;
-        SpawnCrystal(boss.x + cos(angle) * 28.0, boss.y + sin(angle) * 28.0);
+        SpawnCrystal(boss.x + Cos(angle) * 28.0, boss.y + Sin(angle) * 28.0);
         drop++;
     }
     SpawnChest(boss.x, boss.y);
@@ -222,8 +222,8 @@ U0 DefeatBoss() {
 U0 SpawnBoss() {
     F64 angle = Random01(randomSeed++) * 6.28318530718;
     F64 distance = (game.screenW + game.screenH) * 0.28 + 110.0;
-    boss.x = game.player.x + cos(angle) * distance;
-    boss.y = game.player.y + sin(angle) * distance;
+    boss.x = game.player.x + Cos(angle) * distance;
+    boss.y = game.player.y + Sin(angle) * distance;
     boss.type = game.bossesDefeated % 3;
     boss.maxHp = 58.0 + (F64)game.level * 11.0 + (F64)game.bossesDefeated * 17.0 + game.elapsed * 0.08;
     boss.hp = boss.maxHp;
@@ -260,7 +260,7 @@ U0 UpdateBoss(F64 delta) {
 
     F64 dx = game.player.x - boss.x;
     F64 dy = game.player.y - boss.y;
-    F64 distance = sqrt(dx * dx + dy * dy);
+    F64 distance = Sqrt(dx * dx + dy * dy);
     if (distance > 1.0) {
         boss.x += dx / distance * boss.speed * delta;
         boss.y += dy / distance * boss.speed * delta;
@@ -292,7 +292,7 @@ U0 UpdateBoss(F64 delta) {
     if (boss.pulseLife > 0.0) {
         boss.pulseLife -= delta;
         boss.pulseRadius += 205.0 * delta;
-        F64 ringDistance = sqrt(DistanceSquared(game.player.x, game.player.y, boss.x, boss.y));
+        F64 ringDistance = Sqrt(DistanceSquared(game.player.x, game.player.y, boss.x, boss.y));
         F64 ringGap = ringDistance - boss.pulseRadius;
         if (ringGap < 0.0) ringGap = -ringGap;
         if (boss.pulseHit == 0 && ringGap < 18.0 && game.hitWait <= 0.0) {
@@ -482,7 +482,7 @@ U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
     } else if (kind == 2 && game.joyActive != 0 && pointer == game.joyPointer) {
         F64 dx = x - game.joyBaseX;
         F64 dy = y - game.joyBaseY;
-        F64 length = sqrt(dx * dx + dy * dy);
+        F64 length = Sqrt(dx * dx + dy * dy);
         if (length > 1.0) {
             game.joyX = dx / length;
             game.joyY = dy / length;
@@ -508,7 +508,7 @@ U0 FireSpark(F64 targetX, F64 targetY, F64 speed, I64 weaponType, I64 damage) {
     if (slot >= 96) return;
     F64 dx = targetX - game.player.x;
     F64 dy = targetY - game.player.y;
-    F64 length = sqrt(dx * dx + dy * dy);
+    F64 length = Sqrt(dx * dx + dy * dy);
     if (length < 1.0) length = 1.0;
     sparks[slot].x = game.player.x;
     sparks[slot].y = game.player.y;
@@ -521,8 +521,8 @@ U0 FireSpark(F64 targetX, F64 targetY, F64 speed, I64 weaponType, I64 damage) {
 }
 
 U0 FireSparkAngle(F64 angle, F64 speed, I64 damage) {
-    FireSpark(game.player.x + cos(angle) * 100.0,
-              game.player.y + sin(angle) * 100.0,
+    FireSpark(game.player.x + Cos(angle) * 100.0,
+              game.player.y + Sin(angle) * 100.0,
               speed, 3, damage);
 }
 
@@ -575,7 +575,7 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
     }
 
     if (weapons[3].level > 0 && weapons[3].wait <= 0.0 && hasTarget != 0) {
-        F64 angle = atan2(targetY - game.player.y, targetX - game.player.x);
+        F64 angle = Arg(targetY - game.player.y, targetX - game.player.x);
         I64 shotCount = 2 + weapons[3].level;
         if (shotCount > 7) shotCount = 7;
         I64 shot = 0;
@@ -644,7 +644,7 @@ U0 GameUpdate(F64 delta) {
         game.chestNextTime = game.elapsed + 82.0;
     }
 
-    F64 moveLength = sqrt(game.joyX * game.joyX + game.joyY * game.joyY);
+    F64 moveLength = Sqrt(game.joyX * game.joyX + game.joyY * game.joyY);
     if (moveLength > 0.01) {
         game.player.x += game.joyX * game.moveSpeed * delta;
         game.player.y += game.joyY * game.moveSpeed * delta;
@@ -653,7 +653,7 @@ U0 GameUpdate(F64 delta) {
     if (game.spawnWait <= 0.0) {
         F64 angle = Random01(randomSeed++) * 6.28318530718;
         F64 distance = (game.screenW + game.screenH) * 0.34 + 100.0;
-        SpawnEnemy(cos(angle), sin(angle), distance);
+        SpawnEnemy(Cos(angle), Sin(angle), distance);
         game.spawnWait = Clamp(0.92 - game.elapsed * 0.0025, 0.24, 0.92);
     }
 
@@ -665,7 +665,7 @@ U0 GameUpdate(F64 delta) {
         if (enemies[i].alive != 0) {
             F64 dx = game.player.x - enemies[i].x;
             F64 dy = game.player.y - enemies[i].y;
-            F64 distance = sqrt(dx * dx + dy * dy);
+            F64 distance = Sqrt(dx * dx + dy * dy);
             if (distance > 0.1) {
                 enemies[i].x += dx / distance * enemies[i].speed * delta;
                 enemies[i].y += dy / distance * enemies[i].speed * delta;

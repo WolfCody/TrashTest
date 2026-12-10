@@ -126,7 +126,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
 
     def test_enemy_archetypes_have_distinct_stats_and_ai(self) -> None:
         self.assertIn("I64 kind;", self.types)
-        self.assertIn("I64 kind = (I64)(Random01(randomSeed++) * 4.0)", self.game)
+        self.assertIn("enemies[slot].kind = (I64)(Random01(randomSeed++) * 4.0)", self.game)
         self.assertIn("enemies[slot].speed *= 1.34", self.game)
         self.assertIn("enemies[slot].hp *= 2.65", self.game)
         self.assertIn("enemies[i].dashTime = 0.42", self.game)

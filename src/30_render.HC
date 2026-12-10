@@ -228,8 +228,8 @@ U0 DrawWorld() {
                     PlatformRect(enemyScreenX - 12.0, enemyScreenY - 12.0, 24.0, 24.0, 83, 177, 246, 255);
                     PlatformRect(enemyScreenX - 5.0, enemyScreenY - 5.0, 10.0, 10.0, 42, 100, 190, 255);
                 } else {
-                    PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 224, 65, 82, 255);
-                    PlatformRect(x - 5.0, y - 5.0, 10.0, 10.0, 126, 36, 57, 255);
+                    PlatformRect(enemyScreenX - 12.0, enemyScreenY - 12.0, 24.0, 24.0, 224, 65, 82, 255);
+                    PlatformRect(enemyScreenX - 5.0, enemyScreenY - 5.0, 10.0, 10.0, 126, 36, 57, 255);
                 }
             }
         }

@@ -233,8 +233,10 @@ U0 BuildShopOffers() {
     game.shopOffer0 = first;
     game.shopOffer1 = second;
     game.shopOffer2 = 8 + game.merchantVisits % 6;
-    game.shopPrice0 = first == 8 ? 9 : 12 + weapons[first].level * 8;
-    game.shopPrice1 = second == 8 ? 9 : 12 + weapons[second].level * 8;
+    if (first == 8) game.shopPrice0 = 9;
+    else game.shopPrice0 = 12 + weapons[first].level * 8;
+    if (second == 8) game.shopPrice1 = 9;
+    else game.shopPrice1 = 12 + weapons[second].level * 8;
     if (game.shopOffer2 == 8) game.shopPrice2 = 9;
     else game.shopPrice2 = 14 + passives[game.shopOffer2 - 9].level * 7;
 }

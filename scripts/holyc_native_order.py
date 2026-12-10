@@ -21,6 +21,7 @@ SOURCE_FILES = (
     "00_types.HC",
     "01_platform.HC",
     "10_primitives.HC",
+    "15_run_director.HC",
     "20_game.HC",
     "30_render.HC",
     "99_entry.HC",

@@ -2,12 +2,16 @@
 // GameMain receives a quit event immediately after initialization, allowing
 // the native Aiwnios runtime to compile and enter the complete game source.
 I64 smokeQuitSent = 0;
+I64 smokePlatformStartCalled = 0;
+I64 smokePlatformShutdownCalled = 0;
 
 I64 PlatformStart() {
+    smokePlatformStartCalled = 1;
     return 1;
 }
 
 U0 PlatformShutdown() {
+    smokePlatformShutdownCalled = 1;
 }
 
 U0 PlatformPresent() {
@@ -52,4 +56,8 @@ U0 PlatformAudioTone(I64 midiNote, I64 durationMs,
 
 #include "T:/TrashSurvivors/AiwniosGameBoot.HC"
 
-"AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\n";
+if (smokePlatformStartCalled && smokeQuitSent && smokePlatformShutdownCalled) {
+    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\\n";
+} else {
+    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_FAILED\\n";
+}

@@ -330,6 +330,12 @@ U0 DrawWorld() {
     }
     DrawMerchant(centerX, centerY);
     DrawBoss(centerX, centerY);
+    if (game.eliteFlashWait > 0.0) {
+        F64 pulseRadius = 24.0 + (0.48 - game.eliteFlashWait) * 205.0;
+        DrawRing(centerX + game.eliteFlashX - game.player.x,
+                 centerY + game.eliteFlashY - game.player.y,
+                 pulseRadius, 190, 112, 255);
+    }
 
     i = 0;
     while (i < 96) {
@@ -646,12 +652,30 @@ U0 DrawLevelChoice() {
 }
 
 U0 DrawGameOver() {
-    PlatformRect(0.0, 0.0, game.screenW, game.screenH, 5, 8, 15, 230);
-    DrawText("GAME OVER", game.screenW * 0.5 - 78.0, game.screenH * 0.40, 4.0, 255, 104, 116);
-    DrawText("TIME", game.screenW * 0.5 - 30.0, game.screenH * 0.49, 2.5, 176, 194, 221);
+    F64 centerX = game.screenW * 0.5;
+    PlatformRect(0.0, 0.0, game.screenW, game.screenH, 5, 8, 15, 235);
+    DrawText("GAME OVER", centerX - 78.0, game.screenH * 0.22, 4.0, 255, 104, 116);
+    DrawText("TIME", centerX - 31.0, game.screenH * 0.31, 2.0, 176, 194, 221);
     I64 seconds = (I64)game.elapsed;
-    DrawInt(seconds, game.screenW * 0.5 - 12.0, game.screenH * 0.49 + 26.0, 3.0, 255, 255, 255);
-    DrawText("TAP TO RESTART", game.screenW * 0.5 - 78.0, game.screenH * 0.61, 2.4, 157, 207, 255);
+    DrawInt(seconds, centerX - 10.0, game.screenH * 0.31 + 20.0, 2.6, 255, 255, 255);
+    DrawText("SCORE", centerX - 62.0, game.screenH * 0.41, 1.8, 142, 170, 204);
+    DrawInt(game.runScore, centerX + 2.0, game.screenH * 0.41, 1.8, 255, 228, 159);
+    DrawText("ELITES", centerX - 62.0, game.screenH * 0.46, 1.8, 203, 157, 255);
+    DrawInt(game.eliteKills, centerX + 2.0, game.screenH * 0.46, 1.8, 255, 255, 255);
+    DrawText("BEST COMBO", centerX - 62.0, game.screenH * 0.51, 1.8, 255, 183, 111);
+    DrawInt(game.bestCombo, centerX + 42.0, game.screenH * 0.51, 1.8, 255, 255, 255);
+    DrawText("CONTRACTS", centerX - 62.0, game.screenH * 0.56, 1.8, 139, 211, 245);
+    DrawInt(game.contractStage - 1, centerX + 42.0, game.screenH * 0.56, 1.8, 255, 255, 255);
+    DrawText("RANK", centerX - 62.0, game.screenH * 0.61, 1.8, 176, 194, 221);
+    if (game.runRank == 5) DrawText("S RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 255, 215, 125);
+    else if (game.runRank == 4) DrawText("A RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 221, 180, 255);
+    else if (game.runRank == 3) DrawText("B RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 155, 218, 255);
+    else if (game.runRank == 2) DrawText("C RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 157, 235, 187);
+    else if (game.runRank == 1) DrawText("D RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 218, 222, 233);
+    else DrawText("E RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 165, 174, 190);
+    DrawText("RUN BONUS", centerX - 62.0, game.screenH * 0.68, 1.8, 255, 208, 123);
+    DrawInt(game.runReward, centerX + 42.0, game.screenH * 0.68, 1.8, 255, 246, 208);
+    DrawText("TAP TO RESTART", centerX - 78.0, game.screenH * 0.79, 2.2, 157, 207, 255);
 }
 
 U0 GameRender() {

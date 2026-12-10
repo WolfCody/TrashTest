@@ -131,3 +131,19 @@ The test requires the HolyC marker **and** rejects any `ERROR:` or `File not fou
 
 
 The native test now has a second stage that copies the six real game sources and `runtime/AiwniosGameBoot.HC` to the test drive. `arm64_game_hcrt_smoke.HC` provides deterministic no-op `Platform*` functions and sends a single quit event, so the pinned Aiwnios runtime must parse the launcher, compile all game files, enter `GameMain`, and return through `GameShutdown`. CI requires the separate marker `AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK` and rejects runtime file/boot errors. This validates the HolyC game entry path on native Linux AArch64 with a mocked host API; it does not validate SDL rendering, audio hardware, Android's activity lifecycle, or Bionic execution.
+
+## Android JIT memory policy hardening — 2026-12-10
+
+The pinned MIR allocator originally used `mmap(PROT_READ | PROT_WRITE | PROT_EXEC)` on ordinary POSIX targets and made `default_mem_protect()` a no-op outside Apple ARM64. That is an RWX policy, not a write-xor-execute lifecycle.
+
+The Android embedding patch now applies an Android-only policy:
+
+- New MIR code mappings begin as `PROT_READ | PROT_WRITE` and are not executable.
+- Before relocation writes, MIR changes the affected code pages to RW.
+- After writes, MIR changes them to `PROT_READ | PROT_EXEC`.
+- The Android branch explicitly flushes the instruction cache with `__builtin___clear_cache`; MIR's existing publish path also flushes its code cache after code generation.
+- A failed Android `mprotect()` aborts loudly instead of allowing the runtime to continue with an unusable code page.
+
+This change is applied only to the pinned Aiwnios source used by the Android embedded-runtime build. Other upstream platform branches are left intact.
+
+**Validation boundary:** the Android CI compiles and links this branch of the allocator into `libmain.so`. That does not prove an Android device will permit every JIT transition under its runtime policy, nor does it prove that the HCRT image is loaded successfully in the app process. A device-side runtime smoke remains required before enabling Aiwnios as the default game path.

@@ -345,6 +345,27 @@ int main(void)
     assert(RunEliteBounty(1) == 10);
     assert(RunEliteBounty(2) == 12);
 
+    /* The elite Hexer periodically emits a damaging pulse when the
+     * player approaches; the same event is reflected in the run state. */
+    GameReset();
+    game.spawnWait = 1000.0;
+    game.attackWait = 1000.0;
+    game.audioEnabled = 0;
+    enemies[0].alive = 1;
+    enemies[0].elite = 1;
+    enemies[0].eliteVariant = 2;
+    enemies[0].elitePulseWait = 0.0;
+    enemies[0].x = 80.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 1000.0;
+    enemies[0].speed = 0.0;
+    double pulse_hp_before = game.hp;
+    GameUpdate(0.016);
+    assert(game.hp < pulse_hp_before);
+    assert(game.elitePulseCount == 1);
+    assert(game.eliteFlashWait > 0.0);
+    assert(game.damageTaken > 0.0);
+
     /* Achievement flags are awarded once, and the final score is settled
      * exactly once with a rank-based run bonus. */
     GameReset();

@@ -314,7 +314,7 @@ int main(void)
 
     /* Threat ramps are deterministic and remain clamped to the spawn bounds. */
     GameReset();
-    game.elapsed = 300.0;
+    game.elapsed = 250.0;
     assert(RunThreatTier() == 2);
     assert(RunThreatScale() > 1.0);
     assert(RunSpawnPeriod() >= 0.20 && RunSpawnPeriod() <= 0.92);
@@ -323,7 +323,7 @@ int main(void)
     /* Threat tiers reward each transition exactly once and feed the
      * pressure indicator used by the run HUD. */
     GameReset();
-    game.elapsed = 180.0;
+    game.elapsed = 120.0;
     int wave_coins = game.coins;
     RunThreatUpdate();
     assert(game.pressureTier == 1);

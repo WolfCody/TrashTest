@@ -1,17 +1,3 @@
-GameState game;
-Enemy enemies[96];
-BossState boss;
-Spark sparks[96];
-Crystal crystals[96];
-Chest chests[8];
-Merchant merchant;
-WeaponState weapons[9];
-PassiveState passives[5];
-Vec2 chainPoints[9];
-I64 chainPointCount;
-I64 chainVisited[96];
-I64 randomSeed = 73129;
-
 /* All composition decisions and event timing live in HolyC. SDL only mixes
  * the note events sent through PlatformAudioTone. The four-bar loop is an
  * original minor-key arcade cue (D minor / Bb / F / C). */
@@ -31,7 +17,9 @@ F64 ExperiencePickupRadius() {
 U0 ApplyPlayerDamage(F64 amount) {
     F64 reduction = (F64)passives[0].level * 0.10;
     if (reduction > 0.50) reduction = 0.50;
-    game.hp -= amount * (1.0 - reduction);
+    F64 actualDamage = amount * (1.0 - reduction);
+    game.hp -= actualDamage;
+    RunRegisterDamage(actualDamage);
     if (passives[0].level > 0) game.shieldFlashWait = 0.22;
 }
 
@@ -157,6 +145,7 @@ U0 SpawnEnemy(F64 directionX, F64 directionY, F64 distance) {
         enemies[slot].speed *= 1.12;
         enemies[slot].hp *= 0.72;
     }
+    RunPrepareEnemy(slot);
     enemies[slot].alive = 1;
 }
 
@@ -289,6 +278,7 @@ U0 GameReset() {
     weapons[0].level = 1;
     game.screenW = PlatformWidth;
     game.screenH = PlatformHeight;
+    RunProgressionReset();
 }
 
 U0 FireSpark(F64 targetX, F64 targetY, F64 speed, I64 weaponType, I64 damage) {
@@ -376,6 +366,7 @@ U0 OpenChest(I64 slot) {
     GrantWeapon(weaponId);
     AwardCoins(8 + game.bossesDefeated * 2);
     chests[slot].alive = 0;
+    RunRegisterChest();
     game.chestBannerState = weaponId;
     game.chestBannerWait = 3.2;
     PlaySfx(5);
@@ -391,6 +382,7 @@ U0 DefeatBoss() {
     SpawnChest(boss.x, boss.y);
     boss.alive = 0;
     game.bossesDefeated += 1;
+    RunRegisterBoss();
     game.kills += 5;
     AwardCoins(14);
     game.xp += 2.0;
@@ -871,6 +863,7 @@ U0 GameUpdate(F64 delta) {
     if (game.pickupSoundWait < 0.0) game.pickupSoundWait = 0.0;
     if (game.dead != 0 || game.levelUp != 0 || game.shopOpen != 0) return;
     game.elapsed += delta;
+    RunProgressionUpdate(delta);
     game.hitWait -= delta;
     game.spawnWait -= delta;
     UpdatePassives(delta);
@@ -913,7 +906,7 @@ U0 GameUpdate(F64 delta) {
         F64 angle = Random01(randomSeed++) * 6.28318530718;
         F64 spawnDistance = (game.screenW + game.screenH) * 0.34 + 100.0;
         SpawnEnemy(Cos(angle), Sin(angle), spawnDistance);
-        game.spawnWait = Clamp(0.92 - game.elapsed * 0.0025, 0.24, 0.92);
+        game.spawnWait = RunSpawnPeriod();
     }
 
     I64 nearest = -1;
@@ -966,6 +959,7 @@ U0 GameUpdate(F64 delta) {
                 if (enemies[i].kind == 1) contactDamage = 10.0;
                 else if (enemies[i].kind == 2) contactDamage = 14.0;
                 else if (enemies[i].kind == 3) contactDamage = 7.0;
+                if (enemies[i].elite != 0) contactDamage *= 1.85;
                 ApplyPlayerDamage(contactDamage);
                 game.hitWait = 0.58;
                 PlaySfx(8);
@@ -1025,6 +1019,7 @@ U0 GameUpdate(F64 delta) {
                             enemies[j].alive = 0;
                             game.kills += 1;
                             AwardCoins(1);
+                            RunRegisterEnemyKill(j);
                         }
                         break;
                     }
@@ -1044,6 +1039,7 @@ U0 GameUpdate(F64 delta) {
             ExperiencePickupRadius() * ExperiencePickupRadius()) {
             crystals[i].alive = 0;
             game.xp += 1.0;
+            RunRegisterCrystal();
             if (game.pickupSoundWait <= 0.0) {
                 PlaySfx(7);
                 game.pickupSoundWait = 0.10;

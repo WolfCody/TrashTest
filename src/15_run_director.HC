@@ -272,6 +272,21 @@ U0 RunFinalize() {
     }
 }
 
+U0 RunThreatUpdate() {
+    I64 tier = RunThreatTier();
+    while (game.pressureTier < tier) {
+        game.pressureTier += 1;
+        game.coins += 2 + game.pressureTier * 2 + passives[4].level;
+        game.xp += 0.5;
+        game.runScore += 120 + game.pressureTier * 40;
+        game.waveBannerWait = 3.2;
+        if (game.audioEnabled != 0) {
+            PlatformAudioTone(52 + game.pressureTier * 3, 190, 22, 1);
+            PlatformAudioTone(64 + game.pressureTier * 3, 260, 18, 0);
+        }
+    }
+}
+
 U0 RunProgressionUpdate(F64 delta) {
     if (game.eliteFlashWait > 0.0) {
         game.eliteFlashWait -= delta;

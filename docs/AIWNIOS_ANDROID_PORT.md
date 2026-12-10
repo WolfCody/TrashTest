@@ -287,3 +287,35 @@ AOSP-derived ROM** until the device log shows an AVC/DENY_EXECMEM event, an
 `mprotect` permission failure, or a crash stack inside the allocator. If no such
 evidence appears, prioritize the exact tombstone stack instead of rewriting the
 memory allocator speculatively.
+
+
+### Post-build checks against the exact native APK — 2026-12-10
+
+The APK from main commit `983e7192e3e94f710cc8dfcf45efaa9c0a8fd76e`
+was extracted and inspected directly, rather than relying only on the build script.
+
+- `libmain.so`'s **dynamic symbol table** contains
+  `SDL_main` as `GLOBAL DEFAULT FUNC`. SDL's Android `SDLActivity` asks
+  `nativeRunMain` to resolve exactly that symbol with `dlsym`; the well-known
+  SDL launch failure where `SDL_main` is missing is therefore not present in
+  this APK.
+- `AiwniosMain` is a local text symbol in the final shared object, which is
+  sufficient for the direct same-library call from `RunAiwniosGame()`. The
+  game import registration entrypoint `AiwniosRegisterGameSymbols` is global.
+- Both packaged libraries have `PT_LOAD.p_align = 0x4000`.
+- Their uncompressed APK data offsets are 16-KiB aligned:
+  `libSDL2.so` at `0x0e0000`, `libmain.so` at `0x2c8000`.
+- Both libraries have a non-16-KiB-aligned `GNU_RELRO` end, but that fact alone
+  is **not** a failure. For each library, the `GNU_RELRO` segment exactly
+  occupies the remainder of its containing writable `LOAD` segment:
+  `LOAD.VirtAddr + LOAD.MemSiz == RELRO.VirtAddr + RELRO.MemSiz`.
+  This meets Android's documented third RELRO-compliance condition; there is no
+  writable data later in that same `LOAD` segment for page-rounded RELRO to
+  accidentally protect. The next writable `LOAD` begins in the following
+  16-KiB page.
+
+Thus, the common missing-`SDL_main` startup failure and the specific 16-KiB
+RELRO-overlap failure are ruled out for this exact artifact. This still does not
+prove that the app runs on the device: it does not exercise Android's runtime
+loader, HCRT JIT mappings, the live FFI call path, or the actual device page-size
+configuration.

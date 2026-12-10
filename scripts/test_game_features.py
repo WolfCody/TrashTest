@@ -50,7 +50,8 @@ class HolyCGameFeatureTests(unittest.TestCase):
     def test_nine_weapon_types_have_distinct_combat_paths(self) -> None:
         self.assertIn("WeaponState weapons[9]", self.game)
         self.assertIn("FireSpark(targetX, targetY, 430.0, 8", self.game)
-        self.assertIn("sparks[slot].pierce = weaponType == 8 ? 3 : 0", self.game)
+        self.assertIn("sparks[slot].pierce = 0;", self.game)
+        self.assertIn("if (weaponType == 8) sparks[slot].pierce = 3;", self.game)
         self.assertIn("weapons[8].level > 0", self.game)
         self.assertIn("FireSpark(targetX, targetY, 560.0, 0, game.damage)", self.game)
         self.assertIn("ApplyAreaDamage(48.0", self.game)

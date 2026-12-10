@@ -514,8 +514,8 @@ U0 DrawGameOver() {
 }
 
 U0 GameRender() {
-    game.screenW = PlatformWidth;
-    game.screenH = PlatformHeight;
+    game.screenW = PlatformWidth();
+    game.screenH = PlatformHeight();
     PlatformClear(9, 13, 22, 255);
     DrawGrid;
     DrawWorld;
@@ -528,5 +528,5 @@ U0 GameRender() {
     } else {
         DrawHud;
     }
-    PlatformPresent;
+    PlatformPresent();
 }

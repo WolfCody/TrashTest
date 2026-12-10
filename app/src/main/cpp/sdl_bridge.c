@@ -4,7 +4,9 @@
 
 #if defined(AIWNIOS_ANDROID_RUNTIME)
 #include <SDL_system.h>
+#include <errno.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #endif
 
 #include <math.h>
@@ -168,8 +170,34 @@ static SDL_Renderer *g_renderer = NULL;
 #if defined(AIWNIOS_ANDROID_RUNTIME)
 extern int AiwniosMain(int argc, char **argv);
 
+static int AiwniosCheckPath(const char *path, int expect_directory, int require_nonempty)
+{
+    struct stat info;
+    if (stat(path, &info) != 0) {
+        SDL_Log("AIWNIOS_STAGE=asset_check_failed path=%s errno=%d (%s)",
+                path, errno, strerror(errno));
+        return 0;
+    }
+
+    if (expect_directory ? !S_ISDIR(info.st_mode) : !S_ISREG(info.st_mode)) {
+        SDL_Log("AIWNIOS_STAGE=asset_check_wrong_type path=%s directory=%d mode=%o",
+                path, expect_directory, (unsigned int)info.st_mode);
+        return 0;
+    }
+    if (require_nonempty && info.st_size <= 0) {
+        SDL_Log("AIWNIOS_STAGE=asset_check_empty path=%s size=%lld",
+                path, (long long)info.st_size);
+        return 0;
+    }
+
+    SDL_Log("AIWNIOS_STAGE=asset_check_ok path=%s size=%lld",
+            path, (long long)info.st_size);
+    return 1;
+}
+
 static int RunAiwniosGame(void)
 {
+    SDL_Log("AIWNIOS_STAGE=sdl_main_enter");
     const char *internal_storage = SDL_AndroidGetInternalStoragePath();
     if (internal_storage == NULL || internal_storage[0] == '\0') {
         SDL_Log("Aiwnios runtime unavailable: Android internal storage path is missing");
@@ -197,26 +225,74 @@ static int RunAiwniosGame(void)
         return 1;
     }
 
+    SDL_Log("AIWNIOS_STAGE=storage_path path=%s", internal_storage);
+    SDL_Log("AIWNIOS_STAGE=t_drive path=%s", t_drive);
+
+    struct AiwniosRequiredPath {
+        const char *relative_path;
+        int directory;
+        int nonempty;
+    };
+    static const struct AiwniosRequiredPath required_paths[] = {
+        {"HCRT2.BIN", 0, 1},
+        {"HCRT2.DBG.Z", 0, 1},
+        {"Headers.HH", 0, 0},
+        {"Src", 1, 0},
+        {"Src/Headers.HH", 0, 0},
+        {"Src/KernelA.HH", 0, 1},
+        {"Src/CompilerA.HH", 0, 1},
+        {"God", 1, 0},
+        {"God/Vocab.DD", 0, 1},
+        {"TrashSurvivors/AiwniosGameBoot.HC", 0, 1},
+        {"TrashSurvivors/src/00_types.HC", 0, 1},
+        {"TrashSurvivors/src/01_platform.HC", 0, 1},
+        {"TrashSurvivors/src/10_primitives.HC", 0, 1},
+        {"TrashSurvivors/src/20_game.HC", 0, 1},
+        {"TrashSurvivors/src/30_render.HC", 0, 1},
+        {"TrashSurvivors/src/99_entry.HC", 0, 1}
+    };
+    for (size_t i = 0; i < sizeof(required_paths) / sizeof(required_paths[0]); ++i) {
+        char path[1400];
+        written = snprintf(path, sizeof(path), "%s/%s",
+                           t_drive, required_paths[i].relative_path);
+        if (written < 0 || (size_t)written >= sizeof(path)) {
+            SDL_Log("AIWNIOS_STAGE=asset_check_path_overflow relative=%s",
+                    required_paths[i].relative_path);
+            return 2;
+        }
+        if (!AiwniosCheckPath(path, required_paths[i].directory,
+                              required_paths[i].nonempty)) {
+            SDL_Log("AIWNIOS_STAGE=asset_validation_failed");
+            return 3;
+        }
+    }
+
     FILE *hcrt = fopen(hcrt_path, "rb");
     if (hcrt == NULL) {
-        SDL_Log("Aiwnios HCRT2.BIN is missing at %s", hcrt_path);
-        return 1;
+        SDL_Log("AIWNIOS_STAGE=hcrt_open_failed path=%s errno=%d (%s)",
+                hcrt_path, errno, strerror(errno));
+        return 4;
     }
     fclose(hcrt);
+    SDL_Log("AIWNIOS_STAGE=hcrt_open_ok");
 
     FILE *boot = fopen(boot_path, "rb");
     if (boot == NULL) {
-        SDL_Log("Aiwnios game boot file is missing at %s", boot_path);
-        return 1;
+        SDL_Log("AIWNIOS_STAGE=boot_open_failed path=%s errno=%d (%s)",
+                boot_path, errno, strerror(errno));
+        return 5;
     }
     fclose(boot);
+    SDL_Log("AIWNIOS_STAGE=boot_open_ok");
 
     char *aiwnios_argv[] = {
         "aiwnios", "-d", "-c", "-t", t_drive,
         "T:/TrashSurvivors/AiwniosGameBoot.HC", NULL
     };
-    SDL_Log("Starting native HolyC game through Aiwnios from %s", t_drive);
-    return AiwniosMain(6, aiwnios_argv);
+    SDL_Log("AIWNIOS_STAGE=runtime_call argc=6 drive=%s", t_drive);
+    int result = AiwniosMain(6, aiwnios_argv);
+    SDL_Log("AIWNIOS_STAGE=runtime_return exit_code=%d", result);
+    return result;
 }
 #else
 extern int64_t GameMain(int64_t argc, uint8_t **argv);
@@ -225,7 +301,7 @@ extern int64_t GameMain(int64_t argc, uint8_t **argv);
 int SDL_main(int argc, char **argv)
 {
 #if defined(AIWNIOS_ANDROID_RUNTIME)
-    (void)argc;
+    SDL_Log("AIWNIOS_STAGE=sdl_main_dispatch argc=%d", argc);
     (void)argv;
     return RunAiwniosGame();
 #else
@@ -240,11 +316,13 @@ void HC_Print(const char *message)
 
 int64_t PlatformStart(void)
 {
+    SDL_Log("AIWNIOS_STAGE=platform_start_enter");
     SDL_SetMainReady();
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_EVENTS) != 0) {
-        SDL_Log("SDL_Init failed: %s", SDL_GetError());
+        SDL_Log("AIWNIOS_STAGE=sdl_init_failed error=%s", SDL_GetError());
         return 0;
     }
+    SDL_Log("AIWNIOS_STAGE=sdl_init_ok");
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     g_window = SDL_CreateWindow(
@@ -256,10 +334,11 @@ int64_t PlatformStart(void)
         SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
     );
     if (g_window == NULL) {
-        SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
+        SDL_Log("AIWNIOS_STAGE=window_create_failed error=%s", SDL_GetError());
         SDL_Quit();
         return 0;
     }
+    SDL_Log("AIWNIOS_STAGE=window_create_ok");
 
     g_renderer = SDL_CreateRenderer(
         g_window,
@@ -270,20 +349,23 @@ int64_t PlatformStart(void)
         g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_SOFTWARE);
     }
     if (g_renderer == NULL) {
-        SDL_Log("SDL_CreateRenderer failed: %s", SDL_GetError());
+        SDL_Log("AIWNIOS_STAGE=renderer_create_failed error=%s", SDL_GetError());
         SDL_DestroyWindow(g_window);
         g_window = NULL;
         SDL_Quit();
         return 0;
     }
 
+    SDL_Log("AIWNIOS_STAGE=renderer_create_ok");
     SDL_SetRenderDrawBlendMode(g_renderer, SDL_BLENDMODE_BLEND);
     PlatformAudioStartInternal();
+    SDL_Log("AIWNIOS_STAGE=platform_start_ready");
     return 1;
 }
 
 void PlatformShutdown(void)
 {
+    SDL_Log("AIWNIOS_STAGE=platform_shutdown_enter");
     PlatformAudioStopInternal();
     if (g_renderer != NULL) {
         SDL_DestroyRenderer(g_renderer);
@@ -412,5 +494,11 @@ void PlatformLine(double x1, double y1, double x2, double y2,
 
 void PlatformPresent(void)
 {
-    if (g_renderer != NULL) SDL_RenderPresent(g_renderer);
+    static unsigned long long present_count = 0;
+    if (g_renderer != NULL) {
+        SDL_RenderPresent(g_renderer);
+        ++present_count;
+        if (present_count == 1)
+            SDL_Log("AIWNIOS_STAGE=first_frame_presented");
+    }
 }

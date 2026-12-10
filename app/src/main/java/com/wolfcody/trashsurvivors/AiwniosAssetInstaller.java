@@ -2,6 +2,7 @@ package com.wolfcody.trashsurvivors;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
@@ -23,7 +24,10 @@ final class AiwniosAssetInstaller {
     }
 
     static void install(Context context) throws IOException {
+        long installStarted = SystemClock.elapsedRealtime();
         AssetManager assets = context.getAssets();
+        Log.i(TAG, "AIWNIOS_STAGE=asset_install_enter filesDir="
+                + context.getFilesDir().getAbsolutePath());
         String revision = readAssetText(assets, REVISION_ASSET);
         if (revision.isEmpty()) {
             throw new IOException("The Aiwnios asset revision marker is empty");
@@ -37,8 +41,17 @@ final class AiwniosAssetInstaller {
         File destination = new File(parent, ASSET_ROOT);
         File installedRevision = new File(destination, ".installed-revision");
         if (revision.equals(readFileText(installedRevision))) {
-            Log.i(TAG, "Aiwnios T: drive is already installed (" + revision + ")");
-            return;
+            try {
+                verifyTDrive(destination);
+                long[] totals = measureTree(destination);
+                Log.i(TAG, "AIWNIOS_STAGE=asset_install_reused revision=" + revision
+                        + " files=" + totals[0] + " bytes=" + totals[1]
+                        + " elapsedMs=" + (SystemClock.elapsedRealtime() - installStarted));
+                return;
+            } catch (IOException incompleteInstall) {
+                Log.w(TAG, "Installed revision marker exists but T: drive is incomplete; "
+                        + "reinstalling", incompleteInstall);
+            }
         }
 
         File staging = new File(parent, ASSET_ROOT + ".staging");
@@ -49,7 +62,12 @@ final class AiwniosAssetInstaller {
         }
 
         try {
+            Log.i(TAG, "AIWNIOS_STAGE=asset_copy_begin revision=" + revision);
             copyAssetTree(assets, ASSET_ROOT, staging);
+            verifyTDrive(staging);
+            long[] totals = measureTree(staging);
+            Log.i(TAG, "AIWNIOS_STAGE=asset_copy_verified files=" + totals[0]
+                    + " bytes=" + totals[1]);
             writeFileText(new File(staging, ".installed-revision"), revision);
 
             deleteRecursively(backup);
@@ -65,11 +83,60 @@ final class AiwniosAssetInstaller {
                 throw new IOException("Cannot atomically install the new Aiwnios T: drive");
             }
             deleteRecursively(backup);
-            Log.i(TAG, "Installed Aiwnios T: drive (" + revision + ")");
+            long elapsed = SystemClock.elapsedRealtime() - installStarted;
+            Log.i(TAG, "AIWNIOS_STAGE=asset_install_complete revision=" + revision
+                    + " elapsedMs=" + elapsed);
         } catch (IOException | RuntimeException error) {
             deleteRecursively(staging);
             throw error;
         }
+    }
+
+    private static void requireFile(File file, boolean nonempty) throws IOException {
+        if (!file.isFile()) {
+            throw new IOException("Required Aiwnios file is missing: " + file);
+        }
+        if (nonempty && file.length() <= 0) {
+            throw new IOException("Required Aiwnios file is empty: " + file);
+        }
+    }
+
+    private static void verifyTDrive(File root) throws IOException {
+        requireFile(new File(root, "HCRT2.BIN"), true);
+        requireFile(new File(root, "HCRT2.DBG.Z"), true);
+        requireFile(new File(root, "Headers.HH"), false);
+        requireFile(new File(root, "Src/Headers.HH"), false);
+        requireFile(new File(root, "Src/KernelA.HH"), true);
+        requireFile(new File(root, "Src/CompilerA.HH"), true);
+        requireFile(new File(root, "God/Vocab.DD"), true);
+        requireFile(new File(root, "TrashSurvivors/AiwniosGameBoot.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/00_types.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/01_platform.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/10_primitives.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/20_game.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/30_render.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/99_entry.HC"), true);
+    }
+
+    private static long[] measureTree(File root) throws IOException {
+        long[] totals = new long[] {0L, 0L};
+        measureTreeInto(root, totals);
+        return totals;
+    }
+
+    private static void measureTreeInto(File file, long[] totals) throws IOException {
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children == null) {
+                throw new IOException("Cannot inspect Aiwnios directory: " + file);
+            }
+            for (File child : children) {
+                measureTreeInto(child, totals);
+            }
+            return;
+        }
+        totals[0] += 1L;
+        totals[1] += file.length();
     }
 
     private static void copyAssetTree(AssetManager assets, String assetPath, File output)

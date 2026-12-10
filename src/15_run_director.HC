@@ -188,17 +188,31 @@ U0 RunComboKill(I64 elite) {
     RunCheckAchievements();
 }
 
+F64 RunComboMultiplier() {
+    if (game.comboCount >= 30) return 2.5;
+    if (game.comboCount >= 20) return 2.0;
+    if (game.comboCount >= 10) return 1.5;
+    if (game.comboCount >= 5) return 1.25;
+    return 1.0;
+}
+
+I64 RunEliteBounty(I64 eliteVariant) {
+    if (eliteVariant == 0) return 8;
+    if (eliteVariant == 1) return 10;
+    return 12;
+}
+
 U0 RunRegisterEnemyKill(I64 slot) {
     I64 elite = enemies[slot].elite;
     RunComboKill(elite);
     RunContractEvent(1, 1);
     if (elite != 0) {
         game.eliteKills += 1;
-        game.coins += 4 + passives[4].level;
+        game.coins += RunEliteBounty(enemies[slot].eliteVariant) + passives[4].level;
         game.xp += 1.0;
         RunContractEvent(2, 1);
     }
-    game.runScore += 35 + RunThreatTier() * 12;
+    game.runScore += (I64)((35 + RunThreatTier() * 12) * RunComboMultiplier());
     RunCheckAchievements();
 }
 

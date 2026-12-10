@@ -85,6 +85,67 @@ U0 DrawJackPlayer(F64 centerX, F64 centerY) {
     PlatformLine(centerX, centerY + 25.0, centerX + 8.0, centerY + 21.0, 170, 28, 51, 255);
 }
 
+U0 DrawEnemySprite(F64 x, F64 y, I64 kind, I64 slowed) {
+    U8 bodyR = 205;
+    U8 bodyG = 65;
+    U8 bodyB = 82;
+    if (slowed != 0) {
+        bodyR = 83;
+        bodyG = 177;
+        bodyB = 246;
+    } else if (kind == 1) {
+        bodyR = 235;
+        bodyG = 112;
+        bodyB = 54;
+    } else if (kind == 2) {
+        bodyR = 112;
+        bodyG = 139;
+        bodyB = 91;
+    } else if (kind == 3) {
+        bodyR = 104;
+        bodyG = 190;
+        bodyB = 211;
+    }
+    if (kind == 2) {
+        DrawRing(x, y + 2.0, 19.0, bodyR, bodyG, bodyB);
+        PlatformRect(x - 17.0, y - 15.0, 34.0, 31.0, 17, 23, 24, 255);
+        PlatformRect(x - 14.0, y - 12.0, 28.0, 25.0, bodyR, bodyG, bodyB, 255);
+        PlatformRect(x - 11.0, y - 5.0, 22.0, 13.0, 42, 47, 39, 255);
+        PlatformRect(x - 12.0, y - 19.0, 7.0, 8.0, 180, 194, 150, 255);
+        PlatformRect(x + 5.0, y - 19.0, 7.0, 8.0, 180, 194, 150, 255);
+        PlatformRect(x - 10.0, y + 1.0, 5.0, 4.0, 255, 213, 126, 255);
+        PlatformRect(x + 5.0, y + 1.0, 5.0, 4.0, 255, 213, 126, 255);
+    } else if (kind == 1) {
+        DrawTriangleOutline(x - 9.0, y - 7.0, x - 21.0, y - 21.0, x - 3.0, y - 15.0,
+                            bodyR, bodyG, bodyB);
+        DrawTriangleOutline(x + 9.0, y - 7.0, x + 21.0, y - 21.0, x + 3.0, y - 15.0,
+                            bodyR, bodyG, bodyB);
+        PlatformRect(x - 11.0, y - 13.0, 22.0, 25.0, 30, 18, 23, 255);
+        PlatformRect(x - 8.0, y - 10.0, 16.0, 19.0, bodyR, bodyG, bodyB, 255);
+        PlatformRect(x - 8.0, y - 3.0, 5.0, 4.0, 255, 224, 145, 255);
+        PlatformRect(x + 3.0, y - 3.0, 5.0, 4.0, 255, 224, 145, 255);
+        DrawRing(x, y, 17.0, bodyR, bodyG, bodyB);
+    } else if (kind == 3) {
+        DrawRing(x, y, 18.0, bodyR, bodyG, bodyB);
+        PlatformRect(x - 10.0, y - 14.0, 20.0, 28.0, 22, 31, 43, 225);
+        PlatformRect(x - 7.0, y - 10.0, 14.0, 20.0, bodyR, bodyG, bodyB, 220);
+        PlatformLine(x - 16.0, y, x - 8.0, y - 5.0, 174, 235, 255, 255);
+        PlatformLine(x + 16.0, y, x + 8.0, y - 5.0, 174, 235, 255, 255);
+        PlatformRect(x - 7.0, y - 4.0, 4.0, 3.0, 225, 255, 255, 255);
+        PlatformRect(x + 3.0, y - 4.0, 4.0, 3.0, 225, 255, 255, 255);
+    } else {
+        PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 35, 18, 26, 255);
+        PlatformRect(x - 9.0, y - 9.0, 18.0, 18.0, bodyR, bodyG, bodyB, 255);
+        PlatformRect(x - 6.0, y - 4.0, 4.0, 4.0, 255, 214, 125, 255);
+        PlatformRect(x + 2.0, y - 4.0, 4.0, 4.0, 255, 214, 125, 255);
+        DrawTriangleOutline(x - 7.0, y - 8.0, x - 14.0, y - 18.0, x - 2.0, y - 12.0,
+                            bodyR, bodyG, bodyB);
+        DrawTriangleOutline(x + 7.0, y - 8.0, x + 14.0, y - 18.0, x + 2.0, y - 12.0,
+                            bodyR, bodyG, bodyB);
+    }
+    if (kind == 1 && slowed == 0) DrawRing(x, y, 22.0, 255, 151, 74);
+}
+
 U0 DrawBoss(F64 centerX, F64 centerY) {
     if (boss.alive == 0) return;
     F64 x = centerX + boss.x - game.player.x;
@@ -105,7 +166,26 @@ U0 DrawBoss(F64 centerX, F64 centerY) {
     DrawRing(x, y, 39.0, cr, cg, cb);
     if (boss.pulseLife > 0.0) DrawRing(x, y, boss.pulseRadius, 255, 98, 118);
     PlatformRect(x - 27.0, y - 25.0, 54.0, 50.0, 2, 3, 7, 255);
-    PlatformRect(x - 22.0, y - 20.0, 44.0, 40.0, cr, cg, cb, 255);
+    if (boss.type == 0) {
+        PlatformRect(x - 25.0, y - 20.0, 50.0, 43.0, 67, 54, 52, 255);
+        PlatformRect(x - 19.0, y - 15.0, 38.0, 33.0, cr, cg, cb, 255);
+        PlatformRect(x - 29.0, y - 7.0, 9.0, 22.0, 110, 91, 77, 255);
+        PlatformRect(x + 20.0, y - 7.0, 9.0, 22.0, 110, 91, 77, 255);
+        DrawTriangleOutline(x - 16.0, y - 18.0, x - 25.0, y - 39.0, x - 5.0, y - 24.0, 224, 174, 112);
+        DrawTriangleOutline(x + 16.0, y - 18.0, x + 25.0, y - 39.0, x + 5.0, y - 24.0, 224, 174, 112);
+    } else if (boss.type == 1) {
+        DrawRing(x, y, 34.0, 192, 112, 244);
+        PlatformRect(x - 17.0, y - 27.0, 34.0, 54.0, 45, 25, 68, 245);
+        PlatformRect(x - 12.0, y - 22.0, 24.0, 44.0, cr, cg, cb, 255);
+        PlatformLine(x - 20.0, y - 9.0, x - 34.0, y + 8.0, 194, 126, 244, 255);
+        PlatformLine(x + 20.0, y - 9.0, x + 34.0, y + 8.0, 194, 126, 244, 255);
+    } else {
+        PlatformRect(x - 26.0, y - 23.0, 52.0, 46.0, 67, 54, 31, 255);
+        PlatformRect(x - 21.0, y - 19.0, 42.0, 38.0, cr, cg, cb, 255);
+        PlatformRect(x - 31.0, y - 12.0, 10.0, 25.0, 155, 110, 43, 255);
+        PlatformRect(x + 21.0, y - 12.0, 10.0, 25.0, 155, 110, 43, 255);
+        PlatformLine(x - 17.0, y + 17.0, x + 17.0, y + 17.0, 255, 211, 115, 255);
+    }
     PlatformRect(x - 14.0, y - 12.0, 28.0, 24.0, 38, 23, 34, 255);
     DrawTriangleOutline(x - 17.0, y - 14.0, x - 27.0, y - 34.0, x - 5.0, y - 22.0, 2, 3, 7);
     DrawTriangleOutline(x + 17.0, y - 14.0, x + 27.0, y - 34.0, x + 5.0, y - 22.0, 2, 3, 7);
@@ -224,13 +304,8 @@ U0 DrawWorld() {
             F64 enemyScreenX = centerX + enemies[i].x - game.player.x;
             F64 enemyScreenY = centerY + enemies[i].y - game.player.y;
             if (enemyScreenX > -30.0 && enemyScreenX < game.screenW + 30.0 && enemyScreenY > -30.0 && enemyScreenY < game.screenH + 30.0) {
-                if (enemies[i].slowWait > 0.0) {
-                    PlatformRect(enemyScreenX - 12.0, enemyScreenY - 12.0, 24.0, 24.0, 83, 177, 246, 255);
-                    PlatformRect(enemyScreenX - 5.0, enemyScreenY - 5.0, 10.0, 10.0, 42, 100, 190, 255);
-                } else {
-                    PlatformRect(enemyScreenX - 12.0, enemyScreenY - 12.0, 24.0, 24.0, 224, 65, 82, 255);
-                    PlatformRect(enemyScreenX - 5.0, enemyScreenY - 5.0, 10.0, 10.0, 126, 36, 57, 255);
-                }
+                DrawEnemySprite(enemyScreenX, enemyScreenY, enemies[i].kind,
+                                enemies[i].slowWait > 0.0);
             }
         }
         i++;

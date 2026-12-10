@@ -25,6 +25,8 @@ on:
       - "src/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "scripts/holyc_native_order.py"
+      - "scripts/holyc_sloc.py"
+      - "scripts/test_holyc_sloc.py"
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"
       - "app/src/main/cpp/sdl_bridge.c"

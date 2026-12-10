@@ -121,10 +121,12 @@ class GameState {
     F64 eliteFlashX;
     F64 eliteFlashY;
     F64 runResultWait;
+    F64 waveBannerWait;
     I64 runFinalized;
     I64 runRank;
     I64 runReward;
     I64 elitePulseCount;
+    I64 pressureTier;
     I64 comboCount;
     I64 bestCombo;
     I64 eliteKills;

@@ -112,15 +112,16 @@ jobs:
             exit 1
           fi
 
-          # Compile and execute the actual HolyC game entry path. The test
-          # supplies harmless Platform* functions and emits one SDL-style
-          # one rendered frame and then a quit event so GameMain exercises update/render/shutdown.
+          # Execute the same command-line sequence as the app: register deterministic
+          # Platform* stubs, run AiwniosGameBoot.HC as its own boot file, then
+          # verify one rendered frame, quit handling, and PlatformShutdown.
           mkdir -p "$TEST_ROOT/TrashSurvivors/src"
           cp "$GITHUB_WORKSPACE"/src/*.HC "$TEST_ROOT/TrashSurvivors/src/"
           cp "$GITHUB_WORKSPACE/runtime/AiwniosGameBoot.HC" "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC"
           cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_hcrt_smoke.HC" "$TEST_ROOT/arm64_game_hcrt_smoke.HC"
+          cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_hcrt_verify.HC" "$TEST_ROOT/arm64_game_hcrt_verify.HC"
           set +e
-          timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" 2>&1 | tee "$BUILD/game-hcrt-smoke.log"
+          timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" "T:/TrashSurvivors/AiwniosGameBoot.HC" "T:/arm64_game_hcrt_verify.HC" 2>&1 | tee "$BUILD/game-hcrt-smoke.log"
           game_status=${PIPESTATUS[0]}
           set -e
           echo "Trash Survivors game HCRT smoke exit code: $game_status"

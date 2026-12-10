@@ -17,6 +17,8 @@ F64 Random01(I64 salt) {
     return seed / 2147483647.0;
 }
 
+I64 GlyphRow(U8 c, I64 row);
+
 U0 DrawText(U8 *text, F64 x, F64 y, F64 scale, U8 r, U8 g, U8 b) {
     I64 index = 0;
     while (text[index] != 0) {

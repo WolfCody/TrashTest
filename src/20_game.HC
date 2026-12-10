@@ -924,7 +924,8 @@ U0 GameUpdate(F64 delta) {
             }
             F64 enemySpeed = enemies[i].speed;
             if (enemies[i].slowWait > 0.0) enemySpeed = enemySpeed * 0.42;
-            if (enemies[i].kind == 1) {
+            if (enemies[i].kind == 1 ||
+                (enemies[i].elite != 0 && enemies[i].eliteVariant == 1)) {
                 enemies[i].dashWait -= delta;
                 if (enemies[i].dashWait <= 0.0 && enemies[i].dashTime <= 0.0) {
                     enemies[i].dashTime = 0.42;
@@ -932,7 +933,24 @@ U0 GameUpdate(F64 delta) {
                 }
                 if (enemies[i].dashTime > 0.0) {
                     enemies[i].dashTime -= delta;
-                    enemySpeed *= 2.35;
+                    if (enemies[i].elite != 0) enemySpeed *= 2.85;
+                    else enemySpeed *= 2.35;
+                }
+            }
+            if (enemies[i].elite != 0 && enemies[i].eliteVariant == 2) {
+                enemies[i].elitePulseWait -= delta;
+                if (enemies[i].elitePulseWait <= 0.0) {
+                    enemies[i].elitePulseWait = 3.8 - (F64)RunThreatTier() * 0.12;
+                    if (distance < 145.0 && game.hitWait <= 0.0) {
+                        F64 pulseDamage = 5.0 + (F64)RunThreatTier() * 1.4;
+                        ApplyPlayerDamage(pulseDamage);
+                        game.hitWait = 0.72;
+                        game.eliteFlashWait = 0.48;
+                        game.eliteFlashX = enemies[i].x;
+                        game.eliteFlashY = enemies[i].y;
+                        game.elitePulseCount += 1;
+                        PlaySfx(11);
+                    }
                 }
             }
             if (distance > 0.1) {
@@ -1013,7 +1031,12 @@ U0 GameUpdate(F64 delta) {
                         } else {
                             sparks[i].alive = 0;
                         }
-                        enemies[j].hp -= (F64)sparks[i].damage;
+                        F64 projectileDamage = (F64)sparks[i].damage;
+                        if (enemies[j].elite != 0 && enemies[j].eliteVariant == 0) {
+                            projectileDamage *= 0.76;
+                        }
+                        game.damageDealt += projectileDamage;
+                        enemies[j].hp -= projectileDamage;
                         if (enemies[j].hp <= 0.0) {
                             SpawnCrystal(enemies[j].x, enemies[j].y);
                             enemies[j].alive = 0;
@@ -1058,5 +1081,6 @@ U0 GameUpdate(F64 delta) {
         game.dead = 1;
         game.joyActive = 0;
         game.shopOpen = 0;
+        RunFinalize();
     }
 }

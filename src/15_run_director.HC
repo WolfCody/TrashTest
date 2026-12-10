@@ -190,7 +190,6 @@ U0 RunComboKill(I64 elite) {
         game.comboBannerWait = 2.2;
         if (game.audioEnabled != 0) PlatformAudioTone(78 + game.comboCount / 5, 150, 22, 2);
     }
-    RunCheckAchievements();
 }
 
 F64 RunComboMultiplier() {
@@ -218,7 +217,6 @@ U0 RunRegisterEnemyKill(I64 slot) {
         RunContractEvent(2, 1);
     }
     game.runScore += (I64)((35 + RunThreatTier() * 12) * RunComboMultiplier());
-    RunCheckAchievements();
 }
 
 U0 RunRegisterCrystal() {

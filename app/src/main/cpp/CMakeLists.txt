@@ -42,7 +42,6 @@ set(MAIN_SOURCES
 if(AIWNIOS_ANDROID_RUNTIME)
     # Native HolyC execution is the production path for the experimental APK.
     # Do not include the generated C translation of the game.
-    list(APPEND MAIN_SOURCES)
 else()
     set(HOLYC_GAME_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../../../build/generated/holyc/game.c")
     if(NOT EXISTS "${HOLYC_GAME_SOURCE}")

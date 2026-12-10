@@ -178,11 +178,16 @@ I64 GlyphRow(U8 c, I64 row) {
     if (c == 57) {
         if (row == 0) return 7; if (row == 1) return 5; if (row == 2) return 7; if (row == 3) return 1; return 6;
     }
-    if (c == 58) return (row == 1 || row == 3) ? 2 : 0;
-    if (c == 45) return row == 2 ? 7 : 0;
+    if (c == 58) {
+        if (row == 1 || row == 3) return 2;
+        return 0;
+    }
+    if (c == 45) {
+        if (row == 2) return 7;
+        return 0;
+    }
     if (c == 47) {
         if (row == 0) return 1; if (row == 1) return 1; if (row == 2) return 2; if (row == 3) return 4; return 4;
     }
     return 0;
 }
-

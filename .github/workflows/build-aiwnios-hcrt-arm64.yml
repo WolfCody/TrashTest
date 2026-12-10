@@ -7,6 +7,7 @@ on:
       - ".github/workflows/build-aiwnios-hcrt-arm64.yml"
       - "tests/aiwnios/**"
       - "src/**/*.HC"
+      - "runtime/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"
@@ -14,6 +15,8 @@ on:
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
       - "scripts/holyc_native_order.py"
+      - "scripts/holyc_sloc.py"
+      - "scripts/test_holyc_sloc.py"
       - "toolchain/aiwnios-android-bionic.patch"
   push:
     branches: [main]
@@ -23,6 +26,8 @@ on:
       - "src/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "scripts/holyc_native_order.py"
+      - "scripts/holyc_sloc.py"
+      - "scripts/test_holyc_sloc.py"
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"
       - "app/src/main/cpp/sdl_bridge.c"
@@ -41,6 +46,9 @@ jobs:
     steps:
       - name: Checkout game repository
         uses: actions/checkout@v4
+
+      - name: Enforce 75% HolyC production SLOC
+        run: python3 scripts/holyc_sloc.py --min-holyc-pct 75
 
       - name: Verify native Aiwnios function ordering
         run: python3 scripts/holyc_native_order.py --src src

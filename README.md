@@ -35,9 +35,9 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 - `app/src/main/java/.../MainActivity.java`: the only project-authored Java file; it only subclasses SDLActivity.
 - `sdl2/` compiles the Java Android support classes distributed by SDL2 itself.
 
-**Gameplay source is HolyC, but the current Android executable is not yet running on Aiwnios' native HolyC runtime.** The build still transpiles the supported HolyC subset to C and links that output with a small C/SDL2 platform adapter. The host smoke test compiles and executes that generated translation unit with stub platform functions to exercise actual game rules without a device. This verifies the game logic path, not native Aiwnios execution.
+**The default Android build still uses the compatibility transpilation path.** It transpiles the supported HolyC subset to C and links that output with the C/SDL2 platform adapter. Separately, the opt-in Aiwnios build executes the same game sources through the native HolyC runtime and omits the generated game C translation unit. CI has verified native ARM64 HCRT execution of the real `AiwniosGameBoot.HC`, including a rendered frame and clean shutdown, and has built the corresponding experimental Android APK. Physical-device validation of JIT memory permissions, SDL lifecycle, touch input and audio is still outstanding; the default build is therefore intentionally unchanged.
 
-The separate Aiwnios Android probe has cross-built the pinned compiler/runtime for Android Bionic AArch64. NativeActivity embedding, an in-process HolyC smoke test, game-source loading and JIT/AOT policy validation remain required before the project can honestly claim a native HolyC runtime.
+The C and Java files remain platform/FFI boundaries: SDL window and device I/O, Aiwnios symbol marshalling, and Android T-drive installation. Game rules, enemy/boss AI, weapons, progression, drawing commands, and music/sound sequencing remain in HolyC.
 
 ## Build locally
 
@@ -59,10 +59,16 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## HolyC 75% target
 
-The project measures its HolyC target against application-owned executable runtime/gameplay code. Vendored SDL2, generated C, test harnesses, build scripts and the minimal Android/SDL platform adapter are excluded from that denominator; they are platform/tooling boundaries rather than game implementation. The target is at least 75% HolyC for application-owned runtime/gameplay code, with all new weapons, enemy behavior, boss logic, progression, and game rendering authored in `.HC`. The longer-term goal is native Aiwnios execution, not expanding the custom C transpiler.
+The repository enforces the 75% target against **all first-party executable production source**, including the native C/C++ SDL/Aiwnios platform adapters and the Java/Kotlin Android bootstrap. This intentionally strict denominator excludes only vendored SDL2/Aiwnios sources, generated C, tests, build scripts, CI configuration and documentation.
 
-Current feature work adds four enemy archetypes, sprint/weave AI, nine weapon slots including Void Lance, and distinct procedural monster/boss sprites. These changes are implemented in HolyC and covered by source-level regression tests; Android device validation remains separate from CI.
+The reproducible counter is `scripts/holyc_sloc.py`; it removes comments and quoted literal contents before counting non-empty source lines in `src/**/*.HC`, `runtime/**/*.HC`, `app/src/main/cpp/**/*.{c,cc,cpp,h,hh,hpp}` and `app/src/main/java/**/*.{java,kt}`. CI fails if the HolyC share falls below 75%.
 
-## Aiwnios Android port status
+**Current measured result: 1,936 / 2,574 production SLOC = 75.21% HolyC.** The remaining 638 SLOC are platform glue and Android bootstrap, not game rules. All gameplay systems—nine weapon families, four enemy archetypes, three bosses, progression, merchant/chest economy, procedural sprites, music and sound sequencing—are authored in `.HC`.
 
-See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. The experimental HolyC launcher is `runtime/AiwniosGameBoot.HC`; its required T: drive layout and the remaining shared-library/ARM64-boot milestones are documented there. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.
+## Aiwnios Android runtime status
+
+The default APK continues using the compatibility transpilation path. The opt-in experimental APK is built with `-PaiwniosRuntime=true`, includes the ARM64 HCRT/T-drive and omits generated game C. CI verifies that the same `AiwniosGameBoot.HC` executes the actual game entrypoint on native AArch64 HCRT, and that the Android shared library contains the embedded Aiwnios entrypoint. Device installation and runtime validation remain necessary before switching the default app path.
+
+See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the port milestones, evidence and remaining device checks.
+
+

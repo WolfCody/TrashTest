@@ -3,6 +3,25 @@
 
 > **Historical note:** Sections below record the state of the port at each milestone date. The current verified status is summarized first; it supersedes older statements that describe the Android runtime as not yet embedded or the game HCRT test as static-only.
 
+## HolyC 75% milestone and Run Director — 2026-12-10
+
+The strict production counter now reports **2,406 HolyC SLOC out of 3,196 production SLOC (75.28%)**. The denominator still includes all first-party C/C++ platform/FFI sources and Java/Kotlin Android bootstrap code; only vendored code, generated output, tests, scripts, build configuration and documentation are excluded.
+
+The increase comes from real game systems in `src/15_run_director.HC`, not from moving platform files out of the counter:
+
+- Seven threat tiers scale enemy durability and spawn pacing as the run progresses.
+- Three elite affixes add armored Bulwarks, lunging Stalkers and pulse-casting Hexers, with distinct stats, damage rules, visuals and bounty.
+- Six rotating run orders cover kills, elite hunts, crystals, survival, bosses and treasure chests; progress and rewards are tracked in HolyC.
+- Timed kill combos increase score multipliers and grant milestone rewards.
+- Eight one-time achievements grant XP/coin rewards.
+- Run finalization calculates a rank and a reward bonus, then shows a full result summary.
+
+The boot file now includes seven source modules, adding `15_run_director.HC` between `10_primitives.HC` and `20_game.HC`. The native source-order guard checks 90 functions for forward calls, duplicate definitions and internal prototype stubs. Android T-drive installation and native preflight validation both require the new module.
+
+CI still has to confirm the measured 75% threshold, host gameplay smoke and native ARM64 HCRT game smoke on this branch before merging.
+
+---
+
 ## Current status — 2026-12-10
 
 The pinned Aiwnios revision `1ae442151fabef32d3ca43604ecb6470d6da9e23` has now passed the following CI milestones:
@@ -21,9 +40,9 @@ The experimental APK is uploaded as the workflow artifact **`game-aiwnios-experi
 
 ### What the native HCRT smoke actually proves
 
-The smoke runs the same app boot file, not a copied approximation. `tests/aiwnios/arm64_game_hcrt_smoke.HC` defines the test-only `AIWNIOS_HCRT_SMOKE` macro and includes `T:/TrashSurvivors/AiwniosGameBoot.HC`. The real boot file loads the six game sources in dependency order; only in this test mode does it include `AiwniosPlatformSmoke.HC`, immediately after `01_platform.HC`. The stub permits one completed frame and then sends a quit event. A separate verifier asserts all lifecycle markers.
+The smoke runs the same app boot file, not a copied approximation. `tests/aiwnios/arm64_game_hcrt_smoke.HC` defines the test-only `AIWNIOS_HCRT_SMOKE` macro and includes `T:/TrashSurvivors/AiwniosGameBoot.HC`. The real boot file loads the seven game sources in dependency order; only in this test mode does it include `AiwniosPlatformSmoke.HC`, immediately after `01_platform.HC`. The stub permits one completed frame and then sends a quit event. A separate verifier asserts all lifecycle markers.
 
-Aiwnios resolves project functions as it parses them. Internal C-style forward declarations had created empty placeholder functions, so the game and renderer definitions have been reordered by dependency instead. `scripts/holyc_native_order.py` now guards all 61 functions against duplicate definitions, internal prototype stubs and calls before definitions. The CI guard runs in both the HCRT and Android build workflows.
+Aiwnios resolves project functions as it parses them. Internal C-style forward declarations had created empty placeholder functions, so the game and renderer definitions have been reordered by dependency instead. `scripts/holyc_native_order.py` now guards all 90 functions across the seven game modules against duplicate definitions, internal prototype stubs and calls before definitions. The CI guard runs in both the HCRT and Android build workflows.
 
 ### Android startup diagnostics after the first device crash
 
@@ -40,7 +59,7 @@ logs each boundary separately:
 - first rendered frame and clean runtime return.
 
 The required payload is checked before entering Aiwnios: HCRT2, Aiwnios kernel/compiler
-headers, the God vocabulary file, the boot script and all six game sources. Missing
+headers, the God vocabulary file, the boot script and all seven game sources. Missing
 or empty required files are reported with their exact path instead of being mistaken
 for a successful runtime launch.
 

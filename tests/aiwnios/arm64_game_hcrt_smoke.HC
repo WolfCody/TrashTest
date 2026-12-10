@@ -57,7 +57,16 @@ U0 PlatformAudioTone(I64 midiNote, I64 durationMs,
                      I64 volume, I64 waveform) {
 }
 
-#include "T:/TrashSurvivors/AiwniosGameBoot.HC"
+#include "T:/TrashSurvivors/src/00_types.HC"
+#include "T:/TrashSurvivors/src/01_platform.HC"
+#include "T:/TrashSurvivors/src/10_primitives.HC"
+#include "T:/TrashSurvivors/src/20_game.HC"
+#include "T:/TrashSurvivors/src/30_render.HC"
+#include "T:/TrashSurvivors/src/99_entry.HC"
+
+"AIWNIOS_GAME_CALL_BEGIN\n";
+GameMain(0, 0);
+"AIWNIOS_GAME_CALL_END\n";
 
 if (smokePlatformStartCalled) "AIWNIOS_GAME_START_OK\n";
 else "AIWNIOS_GAME_START_MISSING\n";

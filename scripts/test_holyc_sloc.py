@@ -41,14 +41,14 @@ class HolyCSlocTests(unittest.TestCase):
             root = Path(temporary)
             hc = root / "src" / "game.HC"
             hc.parent.mkdir(parents=True)
-            hc.write_text("U0 Game() { return; }\\n", encoding="utf-8")
+            hc.write_text("U0 Game() { return; }\n", encoding="utf-8")
 
             bridge = root / "app/src/main/cpp/sdl_bridge.c"
             bridge.parent.mkdir(parents=True)
-            bridge.write_text("void PlatformDraw(void) {}\\n", encoding="utf-8")
+            bridge.write_text("void PlatformDraw(void) {}\n", encoding="utf-8")
 
             game_c = root / "app/src/main/cpp/game_rules.c"
-            game_c.write_text("void SpawnEnemy(void) {}\\n", encoding="utf-8")
+            game_c.write_text("void SpawnEnemy(void) {}\n", encoding="utf-8")
 
             sources = production_sources(root)
             self.assertIn(bridge, sources["Platform boundary (excluded)"])

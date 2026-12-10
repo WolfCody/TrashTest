@@ -1,5 +1,6 @@
-// Deterministic HolyC platform stubs loaded before AiwniosGameBoot.HC.
-// Allow one full render/present frame, then request a clean shutdown.
+// HCRT-only platform overrides included by AiwniosGameBoot.HC immediately
+// after 01_platform.HC declarations; absent from Android release assets.
+// Allow one complete render/present frame, then request a clean shutdown.
 I64 smokeQuitSent = 0;
 I64 smokePlatformStartCalled = 0;
 I64 smokePlatformShutdownCalled = 0;

@@ -306,7 +306,8 @@ U0 FireSpark(F64 targetX, F64 targetY, F64 speed, I64 weaponType, I64 damage) {
     sparks[slot].life = 1.6;
     sparks[slot].damage = damage;
     sparks[slot].weaponType = weaponType;
-    sparks[slot].pierce = weaponType == 8 ? 3 : 0;
+    sparks[slot].pierce = 0;
+    if (weaponType == 8) sparks[slot].pierce = 3;
     sparks[slot].alive = 1;
 }
 

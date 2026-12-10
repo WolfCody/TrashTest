@@ -83,12 +83,15 @@ I64 RunContractReward(I64 stage) {
 }
 
 U0 RunContractStart() {
-    if (game.contractStage < 18) game.contractStage += 1;
+    I64 difficulty = 0;
+    game.contractStage += 1;
+    difficulty = game.contractStage;
+    if (difficulty > 18) difficulty = 18;
     game.contractType = (game.contractStage - 1) % 6 + 1;
-    game.contractTarget = RunContractTarget(game.contractType, game.contractStage);
+    game.contractTarget = RunContractTarget(game.contractType, difficulty);
     game.contractProgress = 0.0;
     game.contractComplete = 0;
-    game.contractReward = RunContractReward(game.contractStage);
+    game.contractReward = RunContractReward(difficulty);
     game.contractWait = 0.0;
     game.contractBannerWait = 2.5;
 }

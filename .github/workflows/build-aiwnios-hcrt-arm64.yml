@@ -14,6 +14,8 @@ on:
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
       - "scripts/holyc_native_order.py"
+      - "scripts/holyc_sloc.py"
+      - "scripts/test_holyc_sloc.py"
       - "toolchain/aiwnios-android-bionic.patch"
   push:
     branches: [main]
@@ -41,6 +43,9 @@ jobs:
     steps:
       - name: Checkout game repository
         uses: actions/checkout@v4
+
+      - name: Enforce 75% HolyC production SLOC
+        run: python3 scripts/holyc_sloc.py --min-holyc-pct 75
 
       - name: Verify native Aiwnios function ordering
         run: python3 scripts/holyc_native_order.py --src src

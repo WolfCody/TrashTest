@@ -153,34 +153,34 @@ U0 DrawWeaponEffects(F64 centerX, F64 centerY) {
         DrawRing(centerX, centerY, 42.0, 170, 226, 255);
     }
     if (weapons[1].level > 0) {
-        F64 radius = 47.0 + (F64)weapons[1].level * 10.0;
-        DrawRing(centerX, centerY, radius, 185, 215, 245);
+        F64 orbitRadius = 47.0 + (F64)weapons[1].level * 10.0;
+        DrawRing(centerX, centerY, orbitRadius, 185, 215, 245);
         I64 blade = 0;
         while (blade < 4 + weapons[1].level) {
             F64 angle = game.elapsed * 3.2 + (F64)blade * 6.28318530718 / (4.0 + (F64)weapons[1].level);
-            DrawDiamond(centerX + Cos(angle) * radius, centerY + Sin(angle) * radius, 7.0, 220, 235, 255);
+            DrawDiamond(centerX + Cos(angle) * orbitRadius, centerY + Sin(angle) * orbitRadius, 7.0, 220, 235, 255);
             blade++;
         }
     }
     if (game.arcFlashWait > 0.0) {
-        F64 radius = 128.0 + (F64)weapons[2].level * 15.0;
-        DrawRing(centerX, centerY, radius, 90, 190, 255);
+        F64 arcRadius = 128.0 + (F64)weapons[2].level * 15.0;
+        DrawRing(centerX, centerY, arcRadius, 90, 190, 255);
     }
     if (game.flameFlashWait > 0.0) {
-        F64 radius = 86.0 + (F64)weapons[4].level * 13.0;
-        DrawRing(centerX, centerY, radius, 255, 124, 65);
+        F64 flameRadius = 86.0 + (F64)weapons[4].level * 13.0;
+        DrawRing(centerX, centerY, flameRadius, 255, 124, 65);
     }
     if (game.frostFlashWait > 0.0) {
-        F64 radius = 88.0 + (F64)weapons[5].level * 14.0;
-        DrawRing(centerX, centerY, radius, 122, 218, 255);
-        DrawRing(centerX, centerY, radius * 0.66, 188, 244, 255);
+        F64 frostRadius = 88.0 + (F64)weapons[5].level * 14.0;
+        DrawRing(centerX, centerY, frostRadius, 122, 218, 255);
+        DrawRing(centerX, centerY, frostRadius * 0.66, 188, 244, 255);
     }
     if (game.meteorFlashWait > 0.0) {
         F64 x = centerX + game.meteorX - game.player.x;
         F64 y = centerY + game.meteorY - game.player.y;
-        F64 radius = 78.0 + (F64)weapons[6].level * 13.0;
-        DrawRing(x, y, radius, 255, 130, 69);
-        DrawRing(x, y, radius * 0.58, 255, 205, 112);
+        F64 meteorRadius = 78.0 + (F64)weapons[6].level * 13.0;
+        DrawRing(x, y, meteorRadius, 255, 130, 69);
+        DrawRing(x, y, meteorRadius * 0.58, 255, 205, 112);
         DrawDiamond(x, y, 17.0, 255, 225, 150);
     }
     if (game.chainFlashWait > 0.0 && chainPointCount > 1) {
@@ -204,10 +204,10 @@ U0 DrawWorld() {
     I64 i = 0;
     while (i < 96) {
         if (crystals[i].alive != 0) {
-            F64 x = centerX + crystals[i].x - game.player.x;
-            F64 y = centerY + crystals[i].y - game.player.y;
-            if (x > -20.0 && x < game.screenW + 20.0 && y > -20.0 && y < game.screenH + 20.0) {
-                DrawDiamond(x, y, 8.0, 80, 245, 132);
+            F64 crystalScreenX = centerX + crystals[i].x - game.player.x;
+            F64 crystalScreenY = centerY + crystals[i].y - game.player.y;
+            if (crystalScreenX > -20.0 && crystalScreenX < game.screenW + 20.0 && crystalScreenY > -20.0 && crystalScreenY < game.screenH + 20.0) {
+                DrawDiamond(crystalScreenX, crystalScreenY, 8.0, 80, 245, 132);
             }
         }
         i++;
@@ -221,12 +221,12 @@ U0 DrawWorld() {
     i = 0;
     while (i < 96) {
         if (enemies[i].alive != 0) {
-            F64 x = centerX + enemies[i].x - game.player.x;
-            F64 y = centerY + enemies[i].y - game.player.y;
-            if (x > -30.0 && x < game.screenW + 30.0 && y > -30.0 && y < game.screenH + 30.0) {
+            F64 enemyScreenX = centerX + enemies[i].x - game.player.x;
+            F64 enemyScreenY = centerY + enemies[i].y - game.player.y;
+            if (enemyScreenX > -30.0 && enemyScreenX < game.screenW + 30.0 && enemyScreenY > -30.0 && enemyScreenY < game.screenH + 30.0) {
                 if (enemies[i].slowWait > 0.0) {
-                    PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 83, 177, 246, 255);
-                    PlatformRect(x - 5.0, y - 5.0, 10.0, 10.0, 42, 100, 190, 255);
+                    PlatformRect(enemyScreenX - 12.0, enemyScreenY - 12.0, 24.0, 24.0, 83, 177, 246, 255);
+                    PlatformRect(enemyScreenX - 5.0, enemyScreenY - 5.0, 10.0, 10.0, 42, 100, 190, 255);
                 } else {
                     PlatformRect(x - 12.0, y - 12.0, 24.0, 24.0, 224, 65, 82, 255);
                     PlatformRect(x - 5.0, y - 5.0, 10.0, 10.0, 126, 36, 57, 255);
@@ -241,10 +241,10 @@ U0 DrawWorld() {
     i = 0;
     while (i < 96) {
         if (sparks[i].alive != 0) {
-            F64 x = centerX + sparks[i].x - game.player.x;
-            F64 y = centerY + sparks[i].y - game.player.y;
-            if (sparks[i].weaponType == 3) PlatformRect(x - 3.0, y - 3.0, 6.0, 6.0, 255, 178, 86, 255);
-            else PlatformRect(x - 4.0, y - 4.0, 8.0, 8.0, 112, 218, 255, 255);
+            F64 sparkScreenX = centerX + sparks[i].x - game.player.x;
+            F64 sparkScreenY = centerY + sparks[i].y - game.player.y;
+            if (sparks[i].weaponType == 3) PlatformRect(sparkScreenX - 3.0, sparkScreenY - 3.0, 6.0, 6.0, 255, 178, 86, 255);
+            else PlatformRect(sparkScreenX - 4.0, sparkScreenY - 4.0, 8.0, 8.0, 112, 218, 255, 255);
         }
         i++;
     }
@@ -342,24 +342,24 @@ U0 DrawHud() {
     }
 
     if (game.bossBannerWait > 0.0 && game.bossBannerState != 0) {
-        F64 bannerY = game.screenH * 0.19;
-        PlatformRect(game.screenW * 0.5 - 112.0, bannerY - 8.0, 224.0, 31.0, 9, 11, 19, 225);
-        if (game.bossBannerState == 1) DrawText("BOSS INCOMING", game.screenW * 0.5 - 54.0, bannerY, 2.0, 255, 112, 126);
-        else if (game.bossBannerState == 2) DrawText("BOSS DEFEATED", game.screenW * 0.5 - 54.0, bannerY, 2.0, 145, 255, 177);
-        else if (game.bossBannerState == 3) DrawText("BOSS ENRAGED", game.screenW * 0.5 - 52.0, bannerY, 2.0, 255, 76, 93);
+        F64 bossBannerY = game.screenH * 0.19;
+        PlatformRect(game.screenW * 0.5 - 112.0, bossBannerY - 8.0, 224.0, 31.0, 9, 11, 19, 225);
+        if (game.bossBannerState == 1) DrawText("BOSS INCOMING", game.screenW * 0.5 - 54.0, bossBannerY, 2.0, 255, 112, 126);
+        else if (game.bossBannerState == 2) DrawText("BOSS DEFEATED", game.screenW * 0.5 - 54.0, bossBannerY, 2.0, 145, 255, 177);
+        else if (game.bossBannerState == 3) DrawText("BOSS ENRAGED", game.screenW * 0.5 - 52.0, bossBannerY, 2.0, 255, 76, 93);
     }
 
     if (game.chestBannerWait > 0.0) {
-        F64 bannerY = game.screenH * 0.28;
-        PlatformRect(game.screenW * 0.5 - 100.0, bannerY - 8.0, 200.0, 40.0, 15, 13, 20, 230);
-        DrawText("CHEST OPENED", game.screenW * 0.5 - 52.0, bannerY, 1.8, 255, 216, 130);
-        if (game.chestBannerState == 1) DrawText("ORBIT BLADES", game.screenW * 0.5 - 48.0, bannerY + 19.0, 1.6, 206, 229, 255);
-        else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, bannerY + 19.0, 1.6, 120, 205, 255);
-        else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, bannerY + 19.0, 1.6, 255, 190, 104);
-        else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 255, 143, 89);
+        F64 chestBannerY = game.screenH * 0.28;
+        PlatformRect(game.screenW * 0.5 - 100.0, chestBannerY - 8.0, 200.0, 40.0, 15, 13, 20, 230);
+        DrawText("CHEST OPENED", game.screenW * 0.5 - 52.0, chestBannerY, 1.8, 255, 216, 130);
+        if (game.chestBannerState == 1) DrawText("ORBIT BLADES", game.screenW * 0.5 - 48.0, chestBannerY + 19.0, 1.6, 206, 229, 255);
+        else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, chestBannerY + 19.0, 1.6, 120, 205, 255);
+        else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, chestBannerY + 19.0, 1.6, 255, 190, 104);
+        else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 255, 143, 89);
         else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 135, 220, 255);
         else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, bannerY + 19.0, 1.6, 255, 165, 95);
-        else DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, bannerY + 19.0, 1.6, 154, 197, 255);
+        else DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, chestBannerY + 19.0, 1.6, 154, 197, 255);
     }
 
     F64 xpRatio = Clamp(game.xp / game.xpNeed, 0.0, 1.0);

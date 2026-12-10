@@ -7,6 +7,7 @@ on:
       - ".github/workflows/build-aiwnios-hcrt-arm64.yml"
       - "tests/aiwnios/**"
       - "src/**/*.HC"
+      - "runtime/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"

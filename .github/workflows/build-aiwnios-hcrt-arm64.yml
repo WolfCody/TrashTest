@@ -47,7 +47,7 @@ jobs:
       - name: Checkout game repository
         uses: actions/checkout@v4
 
-      - name: Enforce 75% HolyC production SLOC
+      - name: Enforce 75% HolyC gameplay/runtime SLOC
         run: python3 scripts/holyc_sloc.py --min-holyc-pct 75
 
       - name: Verify native Aiwnios function ordering

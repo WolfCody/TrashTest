@@ -230,7 +230,44 @@ U0 RunRegisterDamage(F64 amount) {
     if (game.runScore < 0) game.runScore = 0;
 }
 
+I64 RunScoreRank() {
+    I64 score = game.runScore;
+    if (score >= 18000) return 5;
+    if (score >= 11500) return 4;
+    if (score >= 7000) return 3;
+    if (score >= 3500) return 2;
+    if (score >= 1200) return 1;
+    return 0;
+}
+
+U0 RunFinalize() {
+    if (game.runFinalized != 0) return;
+    game.runScore += game.kills * 10;
+    game.runScore += (I64)(game.elapsed * 8.0);
+    game.runScore += game.eliteKills * 90;
+    game.runScore += game.bossesDefeated * 240;
+    game.runRank = RunScoreRank();
+    game.runReward = 8 + game.runRank * 6;
+    game.runReward += game.bossesDefeated * 4;
+    game.runReward += game.eliteKills / 3;
+    game.coins += game.runReward + passives[4].level;
+    game.runFinalized = 1;
+    game.runResultWait = 1.0;
+    if (game.audioEnabled != 0) {
+        PlatformAudioTone(60 + game.runRank * 4, 180, 24, 1);
+        PlatformAudioTone(67 + game.runRank * 4, 290, 20, 0);
+    }
+}
+
 U0 RunProgressionUpdate(F64 delta) {
+    if (game.eliteFlashWait > 0.0) {
+        game.eliteFlashWait -= delta;
+        if (game.eliteFlashWait < 0.0) game.eliteFlashWait = 0.0;
+    }
+    if (game.runResultWait > 0.0) {
+        game.runResultWait -= delta;
+        if (game.runResultWait < 0.0) game.runResultWait = 0.0;
+    }
     if (game.comboBannerWait > 0.0) {
         game.comboBannerWait -= delta;
         if (game.comboBannerWait < 0.0) game.comboBannerWait = 0.0;
@@ -265,5 +302,14 @@ U0 RunProgressionReset() {
     game.crystalsCollected = 0;
     game.chestsOpened = 0;
     game.damageTaken = 0.0;
+    game.damageDealt = 0.0;
+    game.eliteFlashWait = 0.0;
+    game.eliteFlashX = 0.0;
+    game.eliteFlashY = 0.0;
+    game.runResultWait = 0.0;
+    game.runFinalized = 0;
+    game.runRank = 0;
+    game.runReward = 0;
+    game.elitePulseCount = 0;
     RunContractStart();
 }

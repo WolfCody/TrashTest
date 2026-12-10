@@ -403,6 +403,8 @@ U0 DrawRunDirector() {
     F64 panelX = game.screenW - 156.0;
     F64 panelY = game.screenH - 119.0;
     F64 progress = 0.0;
+    I64 contractProgressValue = game.contractProgress;
+    I64 contractTargetValue = game.contractTarget;
     if (game.contractTarget > 0.0) {
         progress = Clamp(game.contractProgress / game.contractTarget, 0.0, 1.0);
     }
@@ -417,9 +419,9 @@ U0 DrawRunDirector() {
     else if (game.contractType == 4) DrawText("SURVIVE", panelX + 7.0, panelY + 20.0, 1.6, 153, 209, 255);
     else if (game.contractType == 5) DrawText("BOSS", panelX + 7.0, panelY + 20.0, 1.6, 255, 130, 145);
     else DrawText("TREASURE", panelX + 7.0, panelY + 20.0, 1.6, 255, 213, 133);
-    DrawInt((I64)(game.contractProgress), panelX + 80.0, panelY + 21.0, 1.5, 245, 245, 250);
+    DrawInt(contractProgressValue, panelX + 80.0, panelY + 21.0, 1.5, 245, 245, 250);
     DrawText("/", panelX + 99.0, panelY + 21.0, 1.5, 130, 145, 166);
-    DrawInt((I64)(game.contractTarget), panelX + 108.0, panelY + 21.0, 1.5, 245, 245, 250);
+    DrawInt(contractTargetValue, panelX + 108.0, panelY + 21.0, 1.5, 245, 245, 250);
     PlatformRect(panelX + 7.0, panelY + 36.0, 126.0, 5.0, 40, 49, 65, 255);
     PlatformRect(panelX + 7.0, panelY + 36.0, 126.0 * progress, 5.0, 82, 193, 237, 255);
     if (game.comboCount >= 3 && game.comboWait > 0.0) {

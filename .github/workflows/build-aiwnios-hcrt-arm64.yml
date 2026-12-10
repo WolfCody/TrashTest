@@ -13,6 +13,7 @@ on:
       - "app/src/main/cpp/sdl_bridge.c"
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
+      - "scripts/holyc_native_order.py"
       - "toolchain/aiwnios-android-bionic.patch"
   push:
     branches: [main]
@@ -21,6 +22,13 @@ on:
       - "tests/aiwnios/**"
       - "src/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
+      - "scripts/holyc_native_order.py"
+      - "app/build.gradle"
+      - "app/src/main/cpp/CMakeLists.txt"
+      - "app/src/main/cpp/sdl_bridge.c"
+      - "app/src/main/java/com/wolfcody/trashsurvivors/**"
+      - "scripts/apply_aiwnios_android_embed.py"
+      - "toolchain/aiwnios-android-bionic.patch"
   workflow_dispatch:
 
 permissions:
@@ -33,6 +41,9 @@ jobs:
     steps:
       - name: Checkout game repository
         uses: actions/checkout@v4
+
+      - name: Verify native Aiwnios function ordering
+        run: python3 scripts/holyc_native_order.py --src src
 
       - name: Install native Aiwnios build dependencies
         run: |

@@ -577,18 +577,18 @@ U0 GameHandleInput(I64 kind, I64 pointer, F64 x, F64 y) {
                 return;
             }
             if (y >= game.screenH * 0.40 && y <= game.screenH * 0.82) {
-                I64 choice = 0;
-                if (x >= game.screenW / 3.0) choice = 1;
-                if (x >= game.screenW * 2.0 / 3.0) choice = 2;
-                PurchaseShopOffer(choice);
+                I64 shopChoice = 0;
+                if (x >= game.screenW / 3.0) shopChoice = 1;
+                if (x >= game.screenW * 2.0 / 3.0) shopChoice = 2;
+                PurchaseShopOffer(shopChoice);
             }
             return;
         }
         if (game.levelUp != 0) {
-            I64 choice = 0;
-            if (x >= game.screenW / 3.0) choice = 1;
-            if (x >= game.screenW * 2.0 / 3.0) choice = 2;
-            ApplyUpgrade(choice);
+            I64 upgradeChoice = 0;
+            if (x >= game.screenW / 3.0) upgradeChoice = 1;
+            if (x >= game.screenW * 2.0 / 3.0) upgradeChoice = 2;
+            ApplyUpgrade(upgradeChoice);
             return;
         }
         /* The trader sprite is a direct touch target. Keep a separate,
@@ -946,8 +946,8 @@ U0 GameUpdate(F64 delta) {
 
     if (game.spawnWait <= 0.0) {
         F64 angle = Random01(randomSeed++) * 6.28318530718;
-        F64 distance = (game.screenW + game.screenH) * 0.34 + 100.0;
-        SpawnEnemy(Cos(angle), Sin(angle), distance);
+        F64 spawnDistance = (game.screenW + game.screenH) * 0.34 + 100.0;
+        SpawnEnemy(Cos(angle), Sin(angle), spawnDistance);
         game.spawnWait = Clamp(0.92 - game.elapsed * 0.0025, 0.24, 0.92);
     }
 

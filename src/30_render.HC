@@ -85,7 +85,7 @@ U0 DrawJackPlayer(F64 centerX, F64 centerY) {
     PlatformLine(centerX, centerY + 25.0, centerX + 8.0, centerY + 21.0, 170, 28, 51, 255);
 }
 
-U0 DrawEnemySprite(F64 x, F64 y, I64 kind, I64 slowed) {
+U0 DrawEnemySprite(F64 x, F64 y, I64 kind, I64 slowed, I64 elite, I64 eliteVariant) {
     U8 bodyR = 205;
     U8 bodyG = 65;
     U8 bodyB = 82;
@@ -144,6 +144,23 @@ U0 DrawEnemySprite(F64 x, F64 y, I64 kind, I64 slowed) {
                             bodyR, bodyG, bodyB);
     }
     if (kind == 1 && slowed == 0) DrawRing(x, y, 22.0, 255, 151, 74);
+    if (elite != 0) {
+        if (eliteVariant == 0) {
+            DrawRing(x, y, 29.0, 255, 196, 92);
+            DrawTriangleOutline(x - 10.0, y - 18.0, x - 3.0, y - 31.0,
+                                x + 1.0, y - 17.0, 255, 219, 133);
+            DrawTriangleOutline(x + 10.0, y - 18.0, x + 3.0, y - 31.0,
+                                x - 1.0, y - 17.0, 255, 219, 133);
+        } else if (eliteVariant == 1) {
+            DrawRing(x, y, 27.0, 255, 101, 112);
+            PlatformLine(x - 23.0, y - 20.0, x - 8.0, y - 8.0, 255, 146, 145, 255);
+            PlatformLine(x + 23.0, y - 20.0, x + 8.0, y - 8.0, 255, 146, 145, 255);
+        } else {
+            DrawRing(x, y, 31.0, 174, 126, 255);
+            DrawRing(x, y, 24.0, 218, 191, 255);
+            PlatformLine(x - 26.0, y, x + 26.0, y, 218, 191, 255, 255);
+        }
+    }
 }
 
 U0 DrawBoss(F64 centerX, F64 centerY) {
@@ -305,13 +322,20 @@ U0 DrawWorld() {
             F64 enemyScreenY = centerY + enemies[i].y - game.player.y;
             if (enemyScreenX > -30.0 && enemyScreenX < game.screenW + 30.0 && enemyScreenY > -30.0 && enemyScreenY < game.screenH + 30.0) {
                 DrawEnemySprite(enemyScreenX, enemyScreenY, enemies[i].kind,
-                                enemies[i].slowWait > 0.0);
+                                enemies[i].slowWait > 0.0, enemies[i].elite,
+                                enemies[i].eliteVariant);
             }
         }
         i++;
     }
     DrawMerchant(centerX, centerY);
     DrawBoss(centerX, centerY);
+    if (game.eliteFlashWait > 0.0) {
+        F64 pulseRadius = 24.0 + (0.48 - game.eliteFlashWait) * 205.0;
+        DrawRing(centerX + game.eliteFlashX - game.player.x,
+                 centerY + game.eliteFlashY - game.player.y,
+                 pulseRadius, 190, 112, 255);
+    }
 
     i = 0;
     while (i < 96) {
@@ -372,6 +396,55 @@ U0 DrawWeaponStrip() {
             DrawInt(weapons[i].level, x + width - 13.0, y + 5.0, 1.5, 255, 255, 255);
         }
         i++;
+    }
+}
+
+U0 DrawRunDirector() {
+    F64 panelX = game.screenW - 156.0;
+    F64 panelY = game.screenH - 119.0;
+    F64 progress = 0.0;
+    if (game.contractTarget > 0.0) {
+        progress = Clamp(game.contractProgress / game.contractTarget, 0.0, 1.0);
+    }
+    PlatformRect(panelX, panelY, 140.0, 48.0, 12, 17, 29, 215);
+    PlatformRect(panelX, panelY, 140.0, 2.0, 82, 168, 218, 245);
+    DrawText("ORDER", panelX + 7.0, panelY + 6.0, 1.5, 130, 194, 235);
+    DrawText("TIER", panelX + 78.0, panelY + 6.0, 1.5, 155, 175, 205);
+    DrawInt(game.pressureTier, panelX + 116.0, panelY + 6.0, 1.5, 255, 224, 154);
+    if (game.contractType == 1) DrawText("CLEAR", panelX + 7.0, panelY + 20.0, 1.6, 246, 231, 193);
+    else if (game.contractType == 2) DrawText("ELITES", panelX + 7.0, panelY + 20.0, 1.6, 255, 171, 126);
+    else if (game.contractType == 3) DrawText("GATHER", panelX + 7.0, panelY + 20.0, 1.6, 148, 246, 178);
+    else if (game.contractType == 4) DrawText("SURVIVE", panelX + 7.0, panelY + 20.0, 1.6, 153, 209, 255);
+    else if (game.contractType == 5) DrawText("BOSS", panelX + 7.0, panelY + 20.0, 1.6, 255, 130, 145);
+    else DrawText("TREASURE", panelX + 7.0, panelY + 20.0, 1.6, 255, 213, 133);
+    DrawInt((I64)game.contractProgress, panelX + 80.0, panelY + 21.0, 1.5, 245, 245, 250);
+    DrawText("/", panelX + 99.0, panelY + 21.0, 1.5, 130, 145, 166);
+    DrawInt((I64)game.contractTarget, panelX + 108.0, panelY + 21.0, 1.5, 245, 245, 250);
+    PlatformRect(panelX + 7.0, panelY + 36.0, 126.0, 5.0, 40, 49, 65, 255);
+    PlatformRect(panelX + 7.0, panelY + 36.0, 126.0 * progress, 5.0, 82, 193, 237, 255);
+    if (game.comboCount >= 3 && game.comboWait > 0.0) {
+        DrawText("COMBO", panelX - 66.0, panelY + 5.0, 1.6, 255, 190, 103);
+        DrawInt(game.comboCount, panelX - 66.0, panelY + 20.0, 2.0, 255, 238, 190);
+    }
+    if (game.waveBannerWait > 0.0) {
+        DrawText("THREAT RISING", game.screenW * 0.5 - 51.0,
+                 game.screenH * 0.31, 1.8, 255, 157, 127);
+        DrawInt(game.pressureTier, game.screenW * 0.5 + 55.0,
+                game.screenH * 0.31, 1.8, 255, 220, 158);
+    }
+    if (game.achievementBannerWait > 0.0) {
+        F64 bannerY = game.screenH * 0.40;
+        PlatformRect(game.screenW * 0.5 - 105.0, bannerY, 210.0, 34.0, 15, 18, 31, 235);
+        DrawText("ACHIEVEMENT", game.screenW * 0.5 - 49.0, bannerY + 4.0,
+                 1.6, 255, 216, 132);
+        if (game.achievementBannerId == 1) DrawText("FIRST BLOOD", game.screenW * 0.5 - 44.0, bannerY + 19.0, 1.4, 255, 239, 204);
+        else if (game.achievementBannerId == 2) DrawText("PACK BREAKER", game.screenW * 0.5 - 48.0, bannerY + 19.0, 1.4, 255, 167, 150);
+        else if (game.achievementBannerId == 3) DrawText("ELITE HUNTER", game.screenW * 0.5 - 44.0, bannerY + 19.0, 1.4, 219, 180, 255);
+        else if (game.achievementBannerId == 4) DrawText("BOSS SLAYER", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.4, 255, 130, 145);
+        else if (game.achievementBannerId == 5) DrawText("COMBO MASTER", game.screenW * 0.5 - 49.0, bannerY + 19.0, 1.4, 255, 212, 126);
+        else if (game.achievementBannerId == 6) DrawText("SCAVENGER", game.screenW * 0.5 - 38.0, bannerY + 19.0, 1.4, 153, 230, 177);
+        else if (game.achievementBannerId == 7) DrawText("SURVIVOR", game.screenW * 0.5 - 33.0, bannerY + 19.0, 1.4, 150, 207, 255);
+        else DrawText("VETERAN", game.screenW * 0.5 - 30.0, bannerY + 19.0, 1.4, 255, 220, 142);
     }
 }
 
@@ -451,6 +524,7 @@ U0 DrawHud() {
     DrawInt(game.kills, game.screenW - 54.0, xpY - 16.0, 2.0, 190, 203, 222);
     DrawPassiveStrip();
     DrawWeaponStrip();
+    DrawRunDirector();
 
     if (game.joyActive != 0) {
         F64 knobX = game.joyBaseX + game.joyX * 48.0;
@@ -586,12 +660,30 @@ U0 DrawLevelChoice() {
 }
 
 U0 DrawGameOver() {
-    PlatformRect(0.0, 0.0, game.screenW, game.screenH, 5, 8, 15, 230);
-    DrawText("GAME OVER", game.screenW * 0.5 - 78.0, game.screenH * 0.40, 4.0, 255, 104, 116);
-    DrawText("TIME", game.screenW * 0.5 - 30.0, game.screenH * 0.49, 2.5, 176, 194, 221);
+    F64 centerX = game.screenW * 0.5;
+    PlatformRect(0.0, 0.0, game.screenW, game.screenH, 5, 8, 15, 235);
+    DrawText("GAME OVER", centerX - 78.0, game.screenH * 0.22, 4.0, 255, 104, 116);
+    DrawText("TIME", centerX - 31.0, game.screenH * 0.31, 2.0, 176, 194, 221);
     I64 seconds = (I64)game.elapsed;
-    DrawInt(seconds, game.screenW * 0.5 - 12.0, game.screenH * 0.49 + 26.0, 3.0, 255, 255, 255);
-    DrawText("TAP TO RESTART", game.screenW * 0.5 - 78.0, game.screenH * 0.61, 2.4, 157, 207, 255);
+    DrawInt(seconds, centerX - 10.0, game.screenH * 0.31 + 20.0, 2.6, 255, 255, 255);
+    DrawText("SCORE", centerX - 62.0, game.screenH * 0.41, 1.8, 142, 170, 204);
+    DrawInt(game.runScore, centerX + 2.0, game.screenH * 0.41, 1.8, 255, 228, 159);
+    DrawText("ELITES", centerX - 62.0, game.screenH * 0.46, 1.8, 203, 157, 255);
+    DrawInt(game.eliteKills, centerX + 2.0, game.screenH * 0.46, 1.8, 255, 255, 255);
+    DrawText("BEST COMBO", centerX - 62.0, game.screenH * 0.51, 1.8, 255, 183, 111);
+    DrawInt(game.bestCombo, centerX + 42.0, game.screenH * 0.51, 1.8, 255, 255, 255);
+    DrawText("CONTRACTS", centerX - 62.0, game.screenH * 0.56, 1.8, 139, 211, 245);
+    DrawInt(game.contractStage - 1, centerX + 42.0, game.screenH * 0.56, 1.8, 255, 255, 255);
+    DrawText("RANK", centerX - 62.0, game.screenH * 0.61, 1.8, 176, 194, 221);
+    if (game.runRank == 5) DrawText("S RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 255, 215, 125);
+    else if (game.runRank == 4) DrawText("A RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 221, 180, 255);
+    else if (game.runRank == 3) DrawText("B RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 155, 218, 255);
+    else if (game.runRank == 2) DrawText("C RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 157, 235, 187);
+    else if (game.runRank == 1) DrawText("D RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 218, 222, 233);
+    else DrawText("E RANK", centerX + 8.0, game.screenH * 0.61, 1.8, 165, 174, 190);
+    DrawText("RUN BONUS", centerX - 62.0, game.screenH * 0.68, 1.8, 255, 208, 123);
+    DrawInt(game.runReward, centerX + 42.0, game.screenH * 0.68, 1.8, 255, 246, 208);
+    DrawText("TAP TO RESTART", centerX - 78.0, game.screenH * 0.79, 2.2, 157, 207, 255);
 }
 
 U0 GameRender() {

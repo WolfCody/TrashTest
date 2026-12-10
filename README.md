@@ -72,4 +72,3 @@ The default APK continues using the compatibility transpilation path. The opt-in
 See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the port milestones, evidence and remaining device checks.
 
 
-See [docs/AIWNIOS_ANDROID_PORT.md](docs/AIWNIOS_ANDROID_PORT.md) for the confirmed compiler cross-build and remaining native runtime milestones. The experimental HolyC launcher is `runtime/AiwniosGameBoot.HC`; its required T: drive layout and the remaining shared-library/ARM64-boot milestones are documented there. The Aiwnios artifact is a compiler-port proof, not the runtime used by this APK.

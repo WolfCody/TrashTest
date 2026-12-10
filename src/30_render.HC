@@ -319,7 +319,11 @@ U0 DrawWorld() {
             F64 sparkScreenX = centerX + sparks[i].x - game.player.x;
             F64 sparkScreenY = centerY + sparks[i].y - game.player.y;
             if (sparks[i].weaponType == 3) PlatformRect(sparkScreenX - 3.0, sparkScreenY - 3.0, 6.0, 6.0, 255, 178, 86, 255);
-            else PlatformRect(sparkScreenX - 4.0, sparkScreenY - 4.0, 8.0, 8.0, 112, 218, 255, 255);
+            else if (sparks[i].weaponType == 8) {
+                DrawRing(sparkScreenX, sparkScreenY, 9.0, 184, 104, 255);
+                PlatformLine(sparkScreenX - 8.0, sparkScreenY, sparkScreenX + 8.0, sparkScreenY, 235, 210, 255, 255);
+                PlatformRect(sparkScreenX - 3.0, sparkScreenY - 3.0, 6.0, 6.0, 255, 255, 255, 255);
+            } else PlatformRect(sparkScreenX - 4.0, sparkScreenY - 4.0, 8.0, 8.0, 112, 218, 255, 255);
         }
         i++;
     }
@@ -350,9 +354,9 @@ U0 DrawPassiveStrip() {
 U0 DrawWeaponStrip() {
     F64 y = game.screenH - 54.0;
     F64 gap = 3.0;
-    F64 width = (game.screenW - 9.0 * gap) / 8.0;
+    F64 width = (game.screenW - 10.0 * gap) / 9.0;
     I64 i = 0;
-    while (i < 8) {
+    while (i < 9) {
         if (weapons[i].level > 0) {
             F64 x = gap + (F64)i * (width + gap);
             PlatformRect(x, y, width, 22.0, 24, 34, 48, 230);
@@ -362,8 +366,9 @@ U0 DrawWeaponStrip() {
             else if (i == 3) DrawText("SHARD", x + 4.0, y + 5.0, 1.15, 255, 190, 104);
             else if (i == 4) DrawText("FLAME", x + 4.0, y + 5.0, 1.15, 255, 143, 89);
             else if (i == 5) DrawText("FROST", x + 4.0, y + 5.0, 1.15, 135, 220, 255);
-            else if (i == 6) DrawText("MET", x + 4.0, y + 5.0, 1.25, 255, 165, 95);
-            else DrawText("ZAP", x + 4.0, y + 5.0, 1.25, 154, 197, 255);
+            else if (i == 6) DrawText("MET", x + 4.0, y + 5.0, 1.0, 255, 165, 95);
+            else if (i == 7) DrawText("ZAP", x + 4.0, y + 5.0, 1.0, 154, 197, 255);
+            else DrawText("VOID", x + 3.0, y + 5.0, 0.95, 205, 164, 255);
             DrawInt(weapons[i].level, x + width - 13.0, y + 5.0, 1.5, 255, 255, 255);
         }
         i++;
@@ -434,7 +439,8 @@ U0 DrawHud() {
         else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 255, 143, 89);
         else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 135, 220, 255);
         else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, chestBannerY + 19.0, 1.6, 255, 165, 95);
-        else DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, chestBannerY + 19.0, 1.6, 154, 197, 255);
+        else if (game.chestBannerState == 7) DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, chestBannerY + 19.0, 1.6, 154, 197, 255);
+        else DrawText("VOID LANCE", game.screenW * 0.5 - 38.0, chestBannerY + 19.0, 1.6, 205, 164, 255);
     }
 
     F64 xpRatio = Clamp(game.xp / game.xpNeed, 0.0, 1.0);

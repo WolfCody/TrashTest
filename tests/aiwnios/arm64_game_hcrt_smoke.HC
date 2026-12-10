@@ -4,6 +4,7 @@
 I64 smokeQuitSent = 0;
 I64 smokePlatformStartCalled = 0;
 I64 smokePlatformShutdownCalled = 0;
+I64 smokePlatformPresentCalled = 0;
 
 I64 PlatformStart() {
     smokePlatformStartCalled = 1;
@@ -15,6 +16,7 @@ U0 PlatformShutdown() {
 }
 
 U0 PlatformPresent() {
+    smokePlatformPresentCalled = 1;
 }
 
 F64 PlatformWidth() {
@@ -30,7 +32,8 @@ I64 PlatformTicksMs() {
 }
 
 I64 PlatformPollEvent(I64 *kind, I64 *pointer, F64 *x, F64 *y) {
-    if (smokeQuitSent) return 0;
+    // Allow one complete update/render/present frame before quitting.
+    if (!smokePlatformPresentCalled || smokeQuitSent) return 0;
     smokeQuitSent = 1;
     *kind = 5;
     *pointer = -1;
@@ -56,7 +59,7 @@ U0 PlatformAudioTone(I64 midiNote, I64 durationMs,
 
 #include "T:/TrashSurvivors/AiwniosGameBoot.HC"
 
-if (smokePlatformStartCalled && smokeQuitSent && smokePlatformShutdownCalled) {
+if (smokePlatformStartCalled && smokePlatformPresentCalled && smokeQuitSent && smokePlatformShutdownCalled) {
     "AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\n";
 } else {
     "AIWNIOS_ARM64_GAME_HCRT_SMOKE_FAILED\n";

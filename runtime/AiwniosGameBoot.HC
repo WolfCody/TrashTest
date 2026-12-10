@@ -9,6 +9,7 @@
 #include "T:/TrashSurvivors/AiwniosPlatformSmoke.HC"
 #endif
 #include "T:/TrashSurvivors/src/10_primitives.HC"
+#include "T:/TrashSurvivors/src/15_run_director.HC"
 #include "T:/TrashSurvivors/src/20_game.HC"
 #include "T:/TrashSurvivors/src/30_render.HC"
 #include "T:/TrashSurvivors/src/99_entry.HC"

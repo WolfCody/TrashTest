@@ -39,6 +39,7 @@ class Spark {
     F64 life;
     I64 damage;
     I64 weaponType;
+    I64 pierce;
     I64 alive;
 };
 

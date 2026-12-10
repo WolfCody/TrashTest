@@ -258,3 +258,32 @@ Do not make a renderer or thread change based only on these reports. First prese
 the full Logcat and native tombstone, then add HolyC pause/resume state and the
 smallest necessary platform event mapping only if the observed failure matches
 this lifecycle path.
+
+
+### Distinguish AOSP's default policy from hardened execmem restrictions
+
+Do not assume that every Android app process is denied executable anonymous memory.
+
+- AOSP's shared app-domain SELinux policy contains
+  `allow appdomain self:process execmem;` for application-specific JIT compilers.
+  OEM kernels and additional policy layers can differ, but the default AOSP rule
+  does not establish that ordinary Android denies our mappings.
+- GrapheneOS has a separate per-app **Dynamic code loading via memory** control.
+  Its reports show that, when this restriction is enabled, anonymous executable
+  mappings/protection changes can be denied and can abort otherwise working apps.
+  That is a specific hardened configuration, not a universal Android 14/15/16 rule.
+- Android 14's official safer-DCL behavior requires dynamically loaded files such
+  as DEX/JAR/APK files to be read-only. This is a file immutability rule and is not
+  itself a general ban on anonymous native JIT mappings.
+- Android 17 extends the read-only rule to native libraries loaded with
+  `System.load()` for apps targeting API 37+. This APK currently targets API 35,
+  and its SDL/Aiwnios libraries are packaged native libraries loaded by SDL's
+  normal startup path; this newer target-37 rule is not the cause of the present
+  build's crash.
+
+Therefore, the remaining RWX HolyC-heap mapping is a real Android-port portability
+and hardening gap, but should be treated as a **lower-confidence cause on a normal
+AOSP-derived ROM** until the device log shows an AVC/DENY_EXECMEM event, an
+`mprotect` permission failure, or a crash stack inside the allocator. If no such
+evidence appears, prioritize the exact tombstone stack instead of rewriting the
+memory allocator speculatively.

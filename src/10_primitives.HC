@@ -13,7 +13,8 @@ F64 DistanceSquared(F64 ax, F64 ay, F64 bx, F64 by) {
 F64 Random01(I64 salt) {
     I64 seed = salt * 1103515245 + 12345;
     seed = seed & 2147483647;
-    return (F64)seed / 2147483647.0;
+    /* Floating divisor promotes seed to F64 without an explicit cast. */
+    return seed / 2147483647.0;
 }
 
 U0 DrawText(U8 *text, F64 x, F64 y, F64 scale, U8 r, U8 g, U8 b) {

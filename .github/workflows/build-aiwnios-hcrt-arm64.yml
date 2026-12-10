@@ -134,7 +134,6 @@ jobs:
           cp -R "$TEST_ROOT/God" "$ANDROID_T/God"
           cp "$TEST_ROOT/Headers.HH" "$ANDROID_T/Headers.HH"
           cp "$BUILD/HCRT2.BIN" "$BUILD/HCRT2.DBG.Z" "$ANDROID_T/"
-          cp "$TEST_ROOT/TrashSurvivors/src/"*.HC "$ANDROID_T/TrashSurvivors/"
           mkdir -p "$ANDROID_T/TrashSurvivors/src"
           cp "$TEST_ROOT/TrashSurvivors/src/"*.HC "$ANDROID_T/TrashSurvivors/src/"
           cp "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC" "$ANDROID_T/TrashSurvivors/"
@@ -201,7 +200,7 @@ jobs:
           test -s app/src/main/aiwniosAssets/T/HCRT2.BIN
           test -f app/src/main/aiwniosAssets/T/Headers.HH
           test -s app/src/main/aiwniosAssets/T/TrashSurvivors/AiwniosGameBoot.HC
-          printf 'game_commit=%s\\naiwnios_commit=%s\\n' "$GITHUB_SHA" "$AIWNIOS_SHA" \
+          printf 'game_commit=%s\naiwnios_commit=%s\n' "$GITHUB_SHA" "$AIWNIOS_SHA" \
             > app/src/main/aiwniosAssets/T/AIWNIOS_ASSET_REVISION
 
       - name: Set up JDK

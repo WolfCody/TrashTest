@@ -247,6 +247,7 @@ static int RunAiwniosGame(void)
         {"TrashSurvivors/src/00_types.HC", 0, 1},
         {"TrashSurvivors/src/01_platform.HC", 0, 1},
         {"TrashSurvivors/src/10_primitives.HC", 0, 1},
+        {"TrashSurvivors/src/15_run_director.HC", 0, 1},
         {"TrashSurvivors/src/20_game.HC", 0, 1},
         {"TrashSurvivors/src/30_render.HC", 0, 1},
         {"TrashSurvivors/src/99_entry.HC", 0, 1}

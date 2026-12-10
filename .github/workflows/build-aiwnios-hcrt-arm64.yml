@@ -164,7 +164,7 @@ jobs:
           test -s "$ANDROID_T/Src/KernelA.HH"
           test -d "$ANDROID_T/God"
           test -s "$ANDROID_T/TrashSurvivors/AiwniosGameBoot.HC"
-          test "$(find "$ANDROID_T/TrashSurvivors/src" -maxdepth 1 -name '*.HC' | wc -l)" -eq 6
+          test "$(find "$ANDROID_T/TrashSurvivors/src" -maxdepth 1 -name '*.HC' | wc -l)" -eq 7
           du -sh "$ANDROID_T"
 
       - name: Record HCRT provenance

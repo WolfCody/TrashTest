@@ -164,12 +164,39 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("PlatformAudioTone", self.game)
         self.assertIn("game.audioEnabled = 1", self.game)
 
+    def test_run_director_contract_combo_elite_and_achievement_logic_is_native_holyc(self) -> None:
+        director = (SRC / "15_run_director.HC").read_text(encoding="utf-8")
+        for name in (
+            "RunThreatTier", "RunThreatScale", "RunSpawnPeriod", "RunEliteChance",
+            "RunPrepareEnemy", "RunContractTarget", "RunContractReward",
+            "RunContractStart", "RunContractFinish", "RunContractEvent",
+            "RunComboKill", "RunRegisterEnemyKill", "RunRegisterCrystal",
+            "RunRegisterChest", "RunRegisterBoss", "RunCheckAchievements",
+            "RunProgressionUpdate", "RunProgressionReset", "RunThreatUpdate",
+        ):
+            self.assertIn(name + "(", director)
+        self.assertIn("enemies[slot].elite = 1", director)
+        self.assertIn("game.contractComplete = 1", director)
+        self.assertIn("game.comboCount += gain", director)
+        self.assertIn("game.achievementMask = game.achievementMask | bit", director)
+        self.assertIn("game.waveBannerWait = 3.2", director)
+        self.assertIn("RunFinalize();", self.game)
+        self.assertIn("RunEliteBounty(enemies[slot].eliteVariant)", director)
+        self.assertIn("RunRegisterEnemyKill(j);", self.game)
+        self.assertIn("RunRegisterCrystal();", self.game)
+        self.assertIn("RunRegisterChest();", self.game)
+        self.assertIn("RunRegisterBoss();", self.game)
+        self.assertIn("RunProgressionUpdate(delta);", self.game)
+        self.assertIn("DrawRunDirector();", self.render)
+        self.assertIn("enemies[i].elite", self.render)
+
     def test_aiwnios_boot_entry_loads_game_sources_in_runtime_order(self) -> None:
         boot = (ROOT / "runtime" / "AiwniosGameBoot.HC").read_text(encoding="utf-8")
         expected = (
             "00_types.HC",
             "01_platform.HC",
             "10_primitives.HC",
+            "15_run_director.HC",
             "20_game.HC",
             "30_render.HC",
             "99_entry.HC",

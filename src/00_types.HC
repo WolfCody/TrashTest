@@ -116,6 +116,15 @@ class GameState {
     F64 contractBannerWait;
     F64 achievementBannerWait;
     F64 damageTaken;
+    F64 damageDealt;
+    F64 eliteFlashWait;
+    F64 eliteFlashX;
+    F64 eliteFlashY;
+    F64 runResultWait;
+    I64 runFinalized;
+    I64 runRank;
+    I64 runReward;
+    I64 elitePulseCount;
     I64 comboCount;
     I64 bestCombo;
     I64 eliteKills;

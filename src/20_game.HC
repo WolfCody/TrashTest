@@ -2,6 +2,20 @@
  * the note events sent through PlatformAudioTone. The four-bar loop is an
  * original minor-key arcade cue (D minor / Bb / F / C). */
 
+GameState game;
+Enemy enemies[96];
+BossState boss;
+Spark sparks[96];
+Crystal crystals[96];
+Chest chests[8];
+Merchant merchant;
+WeaponState weapons[9];
+PassiveState passives[5];
+Vec2 chainPoints[9];
+I64 chainPointCount;
+I64 chainVisited[96];
+I64 randomSeed = 73129;
+
 U0 AwardCoins(I64 amount) {
     game.coins += amount + passives[4].level;
 }

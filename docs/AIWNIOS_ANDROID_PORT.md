@@ -9,7 +9,7 @@ The pinned Aiwnios revision `1ae442151fabef32d3ca43604ecb6470d6da9e23` has now p
 
 1. **Native AArch64 HolyC execution:** the Linux ARM64 HCRT workflow bootstraps `HCRT2.BIN`, loads the real `runtime/AiwniosGameBoot.HC`, and executes the actual Trash Survivors `GameMain` through a deterministic platform stub. The smoke verifies platform start, at least one completed render/present frame, a quit event, and platform shutdown. All four markers and `AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK` are required.
 2. **Android/Bionic build:** Aiwnios cross-compiles for Android `arm64-v8a`; its ELF ABI and dynamic dependencies are checked. The embeddable PIC static runtime core also builds successfully.
-3. **Separate experimental APK:** CI packages the generated ARM64 HCRT and game T: drive, builds the Android app with `-PaiwniosRuntime=true`, and verifies that `libmain.so` exports `AiwniosMain` and `AiwniosRegisterGameSymbols` while omitting the transpiled game `GameMain`.
+3. **Separate experimental APK:** CI packages the generated ARM64 HCRT and game T: drive, builds the Android app with `-PaiwniosRuntime=true`, and verifies that `libmain.so` contains the statically linked `AiwniosMain` entrypoint and exports `AiwniosRegisterGameSymbols`, while omitting the transpiled game `GameMain`.
 4. **Existing build preserved:** the regular Android APK path continues to pass its legacy gameplay smoke and Android build checks. The native Aiwnios variant is opt-in and does not replace the default app configuration.
 
 Successful validation runs:

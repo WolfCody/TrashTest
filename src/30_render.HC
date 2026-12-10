@@ -357,8 +357,8 @@ U0 DrawHud() {
         else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, chestBannerY + 19.0, 1.6, 120, 205, 255);
         else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, chestBannerY + 19.0, 1.6, 255, 190, 104);
         else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 255, 143, 89);
-        else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, bannerY + 19.0, 1.6, 135, 220, 255);
-        else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, bannerY + 19.0, 1.6, 255, 165, 95);
+        else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 135, 220, 255);
+        else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, chestBannerY + 19.0, 1.6, 255, 165, 95);
         else DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, chestBannerY + 19.0, 1.6, 154, 197, 255);
     }
 

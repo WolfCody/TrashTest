@@ -38,6 +38,10 @@ Successful validation runs:
 
 The experimental APK is uploaded as the workflow artifact **`game-aiwnios-experimental-apk`** on run 48462947894. The matching packaged runtime T: drive is the **`aiwnios-android-T-drive`** artifact from the same run.
 
+### Latest diagnostic APK — run 48562383119
+
+The diagnostic branch build [48562383119](https://github.com/WolfCody/TrashTest/actions/runs/48562383119) completed successfully: the ARM64 HCRT smoke and the experimental Android APK job both passed. The artifact named game-aiwnios-experimental-apk is available from that run. A post-build inspection of that exact APK confirmed that both packaged ARM64 shared libraries have 16-KiB-aligned ELF load segments and that their uncompressed ZIP data starts at 16-KiB boundaries. The required HCRT and game files are present in the APK. This is a packaging/ABI audit only; it does not prove that Android JIT execution or the SDL/game lifecycle works on a physical device.
+
 ### What the native HCRT smoke actually proves
 
 The smoke runs the same app boot file, not a copied approximation. `tests/aiwnios/arm64_game_hcrt_smoke.HC` defines the test-only `AIWNIOS_HCRT_SMOKE` macro and includes `T:/TrashSurvivors/AiwniosGameBoot.HC`. The real boot file loads the seven game sources in dependency order; only in this test mode does it include `AiwniosPlatformSmoke.HC`, immediately after `01_platform.HC`. The stub permits one completed frame and then sends a quit event. A separate verifier asserts all lifecycle markers.

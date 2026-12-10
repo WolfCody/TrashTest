@@ -146,6 +146,10 @@ U0 RunContractEvent(I64 eventType, I64 amount) {
 }
 
 U0 RunContractUpdate(F64 delta) {
+    if (game.contractBannerWait > 0.0) {
+        game.contractBannerWait -= delta;
+        if (game.contractBannerWait < 0.0) game.contractBannerWait = 0.0;
+    }
     if (game.contractComplete != 0) {
         game.contractWait -= delta;
         if (game.contractWait <= 0.0) RunContractStart();
@@ -154,10 +158,6 @@ U0 RunContractUpdate(F64 delta) {
     if (game.contractType == 4) {
         game.contractProgress += delta;
         if (game.contractProgress >= game.contractTarget) RunContractFinish();
-    }
-    if (game.contractBannerWait > 0.0) {
-        game.contractBannerWait -= delta;
-        if (game.contractBannerWait < 0.0) game.contractBannerWait = 0.0;
     }
 }
 
@@ -191,13 +191,12 @@ U0 RunComboKill(I64 elite) {
 U0 RunRegisterEnemyKill(I64 slot) {
     I64 elite = enemies[slot].elite;
     RunComboKill(elite);
+    RunContractEvent(1, 1);
     if (elite != 0) {
         game.eliteKills += 1;
         game.coins += 4 + passives[4].level;
         game.xp += 1.0;
         RunContractEvent(2, 1);
-    } else {
-        RunContractEvent(1, 1);
     }
     game.runScore += 35 + RunThreatTier() * 12;
     RunCheckAchievements();

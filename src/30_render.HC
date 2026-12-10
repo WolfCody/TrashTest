@@ -409,6 +409,8 @@ U0 DrawRunDirector() {
     PlatformRect(panelX, panelY, 140.0, 48.0, 12, 17, 29, 215);
     PlatformRect(panelX, panelY, 140.0, 2.0, 82, 168, 218, 245);
     DrawText("ORDER", panelX + 7.0, panelY + 6.0, 1.5, 130, 194, 235);
+    DrawText("TIER", panelX + 78.0, panelY + 6.0, 1.5, 155, 175, 205);
+    DrawInt(game.pressureTier, panelX + 116.0, panelY + 6.0, 1.5, 255, 224, 154);
     if (game.contractType == 1) DrawText("CLEAR", panelX + 7.0, panelY + 20.0, 1.6, 246, 231, 193);
     else if (game.contractType == 2) DrawText("ELITES", panelX + 7.0, panelY + 20.0, 1.6, 255, 171, 126);
     else if (game.contractType == 3) DrawText("GATHER", panelX + 7.0, panelY + 20.0, 1.6, 148, 246, 178);
@@ -423,6 +425,12 @@ U0 DrawRunDirector() {
     if (game.comboCount >= 3 && game.comboWait > 0.0) {
         DrawText("COMBO", panelX - 66.0, panelY + 5.0, 1.6, 255, 190, 103);
         DrawInt(game.comboCount, panelX - 66.0, panelY + 20.0, 2.0, 255, 238, 190);
+    }
+    if (game.waveBannerWait > 0.0) {
+        DrawText("THREAT RISING", game.screenW * 0.5 - 51.0,
+                 game.screenH * 0.31, 1.8, 255, 157, 127);
+        DrawInt(game.pressureTier, game.screenW * 0.5 + 55.0,
+                game.screenH * 0.31, 1.8, 255, 220, 158);
     }
     if (game.achievementBannerWait > 0.0) {
         F64 bannerY = game.screenH * 0.40;

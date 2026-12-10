@@ -346,3 +346,31 @@ adb shell dumpsys activity exit-info com.wolfcody.trashsurvivors.aiwnios
 The first value records the API level; the second may preserve Android's recorded
 process exit reason and status after the crash. Availability/details of exit-info
 depend on the Android release and device build.
+
+### HolyC-to-C import ABI audit — AArch64
+
+The pinned Aiwnios revision has two different paths for non-naked C imports, and
+they should not be confused:
+
+1. **MIR JIT path** in `c/backend/lower.inc`: a non-naked import is lowered by
+   allocating an `int64_t[nargs]` stack array, copying each HolyC 64-bit value
+   into it, and calling the original `STK_*` C wrapper with one pointer
+   argument. This is the documented STK ABI. F64 values remain their 64-bit
+   IEEE-754 bit patterns in that array; the wrappers decode them with
+   `memcpy`. They are not incorrectly expected in AAPCS64 `v0-v7` registers.
+2. **AArch64 AOT path** in `c/cl_bridge/ffi_thunks.inc`: the generated thunk
+   captures HolyC's `x0-x7` argument convention into the same array and
+   dispatches the wrapper. It dual-publishes the i64 result into `x0` and
+   `d0`, so an F64 return can be consumed by the AOT HolyC caller.
+
+This source audit did **not** identify a proven GPR/FP-register mismatch in the
+current Android bridge. The existing C wrapper smoke checks every wrapper and
+its array decoding directly, but it does not enter the runtime-generated
+AArch64 thunk from a compiled HolyC call. The Linux ARM64 game HCRT smoke uses
+HolyC `Platform*` stubs, so it also does not exercise that path.
+
+The remaining test gap is an end-to-end ARM64 HCRT smoke in which a real HolyC
+script calls registered `Platform*` C imports and validates arguments, F64
+round-trips, pointer writes, one present frame and shutdown. This should be added
+as a dedicated bridge test before treating the Android FFI path as fully covered.
+It is not a reason to rewrite the ABI speculatively or to alter gameplay HolyC.

@@ -1,16 +1,18 @@
-GameState game;
-Enemy enemies[96];
-BossState boss;
-Spark sparks[96];
-Crystal crystals[96];
-Chest chests[8];
-Merchant merchant;
-WeaponState weapons[9];
-PassiveState passives[5];
-Vec2 chainPoints[9];
-I64 chainPointCount;
-I64 chainVisited[96];
-I64 randomSeed = 73129;
+/* Persistent state is owned by the game module. These HolyC externs
+ * let the Run Director use it before the game module is loaded. */
+extern GameState game;
+extern Enemy enemies[96];
+extern BossState boss;
+extern Spark sparks[96];
+extern Crystal crystals[96];
+extern Chest chests[8];
+extern Merchant merchant;
+extern WeaponState weapons[9];
+extern PassiveState passives[5];
+extern Vec2 chainPoints[9];
+extern I64 chainPointCount;
+extern I64 chainVisited[96];
+extern I64 randomSeed;
 
 I64 RunThreatTier() {
     if (game.elapsed < 90.0) return 0;

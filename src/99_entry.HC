@@ -1,4 +1,8 @@
-U0 GameShutdown();
+
+
+U0 GameShutdown() {
+    game.joyActive = 0;
+}
 
 I64 GameMain(I64 argc, U8 **argv) {
     if (PlatformStart() == 0) return 1;
@@ -32,8 +36,4 @@ I64 GameMain(I64 argc, U8 **argv) {
     GameShutdown();
     PlatformShutdown();
     return 0;
-}
-
-U0 GameShutdown() {
-    game.joyActive = 0;
 }

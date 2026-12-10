@@ -94,3 +94,90 @@ Until that device-level validation passes, keep the normal APK on the existing d
 
 ---
 
+
+## Follow-up investigation — Android executable-memory policy — 2026-12-10
+
+This section records a source-level risk found after the native APK still crashed on a
+physical device. It is a **candidate cause, not a confirmed diagnosis**; a device
+tombstone is still required.
+
+### Important gap in the current W^X patch
+
+The Android patch in `scripts/apply_aiwnios_android_embed.py` changes MIR's
+`vendor/mir/mir-code-alloc-default.c` allocator to map RW pages and later switch
+them to RX with `mprotect`. That does not cover Aiwnios' separate HolyC code heap.
+
+At the pinned Aiwnios revision
+`1ae442151fabef32d3ca43604ecb6470d6da9e23`, `c/mem.c`'s
+`MemPagTaskAlloc` still has a POSIX non-Apple code-heap path that calls
+`mmap(PROT_EXEC | PROT_READ | PROT_WRITE, ...)` whenever
+`hc->is_code_heap` is true. The AArch64 bootstrap path selects the generic
+non-Apple SysV target; there is no Android-specific W^X branch in this allocator.
+Aiwnios also deliberately retains AArch64 code-heap mappings after compilation.
+Therefore the present APK has two distinct executable-memory paths:
+
+1. MIR's default allocator: RW mapping followed by RX `mprotect` (the path patched
+   for Android in this repository).
+2. Aiwnios' own HolyC code heap: still requests anonymous RWX mappings in the pinned
+   upstream source.
+
+This is a concrete gap in the port, but it does **not** prove which allocation the
+device rejects or that the device's policy rejects it. The upstream Aiwnios platform
+matrix lists Linux AArch64, Apple Silicon, BSD, Windows and WebAssembly, but not
+Android; this Android/Bionic support remains a local port that needs device testing.
+
+### Relevant external reports
+
+- Flutter issue
+  [#191385](https://github.com/flutter/flutter/issues/191385) documents a crash under
+  GrapheneOS Dynamic Code Loading restrictions when anonymous code pages are switched
+  to RX with `mprotect(PROT_READ | PROT_EXEC)`. The discussion traces the failure to
+  `EACCES/EPERM` from the permission change and discusses dual RW/RX aliases. This is
+  relevant to our MIR path, but is specific to execmem-restricted environments and
+  cannot be generalized to every Android ROM.
+- GrapheneOS forum thread
+  [“mprotect failed 13 (Permission Denied)”](https://discuss.grapheneos.org/d/11077-mprotect-failed-13-permission-denied)
+  reports an Android 14 Flutter app that worked on a pure AOSP build but failed in a
+  hardened build. This reinforces that policy can differ by Android distribution.
+- SDL forum thread
+  [“Android app stability”](https://discourse.libsdl.org/t/android-app-stability/66406)
+  describes SIGSEGV during background/restore after a GLES context change. It is a
+  lifecycle failure, not evidence for an immediate cold-start crash in this project.
+- SDL forum thread
+  [“SLD2 on Android ‘Failed, there is no JavaVM’”](https://discourse.libsdl.org/t/sdl2-on-android-failed-there-is-no-javavm/38031)
+  documents a separate SDL/JNI startup failure class. It becomes relevant only if
+  Logcat shows the corresponding SDL JavaVM/JNI messages.
+
+### How to classify tomorrow's Logcat
+
+Keep the complete crash buffer and tombstone. The last project marker narrows the
+boundary:
+
+- Last marker `AIWNIOS_STAGE=runtime_call`, with no
+  `platform_start_enter`: investigate Aiwnios bootstrap/JIT first. Search the
+  tombstone for `mprotect`, `mmap`, `SIGABRT`, `SIGSEGV`, `abort`,
+  `mir` and `aiwnios`. A log message containing
+  `Aiwnios Android JIT mprotect` would directly identify the MIR protection path.
+- Last marker `platform_start_enter`: focus on SDL initialization, Android JNI,
+  window creation and renderer creation.
+- `platform_start_ready` appears but
+  `first_frame_presented` does not: inspect the HolyC-to-C platform imports and
+  first frame path.
+- `first_frame_presented` appears: startup succeeded; investigate later lifecycle,
+  input, render or audio behavior instead.
+
+The Linux AArch64 HCRT smoke still uses test-only `Platform*` stubs, and the C
+symbol-wrapper smoke only invokes the wrapper functions directly. Neither exercises
+the complete Aiwnios HolyC runtime calling the registered Android SDL imports. The
+current CI results must not be described as an end-to-end Android FFI/JIT runtime test.
+
+### Next engineering step
+
+Do not change gameplay HolyC to work around an unproven platform memory-policy failure.
+Use the tombstone to identify whether the failure is at MIR's RW→RX transition, the
+Aiwnios RWX code-heap mapping, SDL/JNI startup, or after the first frame. If executable
+memory is the confirmed failure, the next platform-port task is to make **both**
+Aiwnios executable-memory allocators use a supported W^X strategy (preferably dual
+RW/RX aliases where available), then add an Android-targeted allocation/execute smoke
+that exercises the real registered imports. Do not treat a successful cross-build or
+Linux HCRT smoke as a substitute for that test.

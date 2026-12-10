@@ -57,7 +57,7 @@ U0 PlatformAudioTone(I64 midiNote, I64 durationMs,
 #include "T:/TrashSurvivors/AiwniosGameBoot.HC"
 
 if (smokePlatformStartCalled && smokeQuitSent && smokePlatformShutdownCalled) {
-    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\\n";
+    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\n";
 } else {
-    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_FAILED\\n";
+    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_FAILED\n";
 }

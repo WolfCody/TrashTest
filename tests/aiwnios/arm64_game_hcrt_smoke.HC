@@ -1,6 +1,5 @@
-// Execute the real game boot file with deterministic host stubs.
-// GameMain receives a quit event immediately after initialization, allowing
-// the native Aiwnios runtime to compile and enter the complete game source.
+// Deterministic HolyC platform stubs loaded before AiwniosGameBoot.HC.
+// Allow one full render/present frame, then request a clean shutdown.
 I64 smokeQuitSent = 0;
 I64 smokePlatformStartCalled = 0;
 I64 smokePlatformShutdownCalled = 0;
@@ -55,30 +54,4 @@ U0 PlatformLine(F64 x1, F64 y1, F64 x2, F64 y2,
 
 U0 PlatformAudioTone(I64 midiNote, I64 durationMs,
                      I64 volume, I64 waveform) {
-}
-
-#include "T:/TrashSurvivors/src/00_types.HC"
-#include "T:/TrashSurvivors/src/01_platform.HC"
-#include "T:/TrashSurvivors/src/10_primitives.HC"
-#include "T:/TrashSurvivors/src/20_game.HC"
-#include "T:/TrashSurvivors/src/30_render.HC"
-#include "T:/TrashSurvivors/src/99_entry.HC"
-
-"AIWNIOS_GAME_CALL_BEGIN\n";
-GameMain(0, 0);
-"AIWNIOS_GAME_CALL_END\n";
-
-if (smokePlatformStartCalled) "AIWNIOS_GAME_START_OK\n";
-else "AIWNIOS_GAME_START_MISSING\n";
-if (smokePlatformPresentCalled) "AIWNIOS_GAME_PRESENT_OK\n";
-else "AIWNIOS_GAME_PRESENT_MISSING\n";
-if (smokeQuitSent) "AIWNIOS_GAME_QUIT_OK\n";
-else "AIWNIOS_GAME_QUIT_MISSING\n";
-if (smokePlatformShutdownCalled) "AIWNIOS_GAME_SHUTDOWN_OK\n";
-else "AIWNIOS_GAME_SHUTDOWN_MISSING\n";
-
-if (smokePlatformStartCalled && smokePlatformPresentCalled && smokeQuitSent && smokePlatformShutdownCalled) {
-    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK\n";
-} else {
-    "AIWNIOS_ARM64_GAME_HCRT_SMOKE_FAILED\n";
 }

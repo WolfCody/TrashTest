@@ -181,3 +181,168 @@ Aiwnios executable-memory allocators use a supported W^X strategy (preferably du
 RW/RX aliases where available), then add an Android-targeted allocation/execute smoke
 that exercises the real registered imports. Do not treat a successful cross-build or
 Linux HCRT smoke as a substitute for that test.
+
+
+## SDL2/JNI and Android lifecycle audit — 2026-12-10
+
+This is a second, independent investigation track. It does not replace the
+executable-memory investigation above.
+
+### What the repository actually ships
+
+- `scripts/prepare_sdl2.sh` pins SDL to **release-2.32.10**. SDL3 issue reports
+  must not be treated as direct evidence for this SDL2 build.
+- `MainActivity` copies and verifies the Aiwnios T: drive before calling
+  `super.onCreate()`. This is deliberate: the native SDL activity must not start
+  its SDL thread before the HCRT and game files are installed.
+- SDL2's Android activity initializes its JNI bindings before its native application
+  thread calls `SDL_main`. The entrypoint then calls `RunAiwniosGame()`; the
+  `Platform*` bridge is called synchronously by the HolyC game loop on that SDL
+  application thread.
+- The current game bridge does not install an SDL event filter or an event watch.
+  The current SDL2 forum reports involving `GLES_RunCommandQueue` and custom
+  event filters therefore do not identify a matching bug in this repository.
+
+### Concrete lifecycle gap for background/foreground transitions
+
+The current `PlatformPollEvent` translates quit, touch, mouse and resize events,
+but does not expose Android application lifecycle events to HolyC. `GameMain`
+continues calling `GameUpdate` and `GameRender` on every loop iteration unless
+it receives the quit event.
+
+SDL2's Android README explicitly says not to use the renderer after
+`SDL_APP_WILLENTERBACKGROUND`, because the GL context is backed up, and says
+renderer use is available again after `SDL_APP_DIDENTERFOREGROUND` (unless a
+render-device-reset event is received). The game currently has no pause/resume
+state for this transition.
+
+This is a credible candidate for a crash **after the user backgrounds and resumes
+the app**, or during screen-off/Activity transitions. It is not evidence for a
+cold-start crash. The SDL2 Android documentation also recommends SDL-managed
+threads for any worker thread that calls SDL/JNI; the project bridge currently
+calls SDL from the SDL main thread, but a tombstone showing an Aiwnios worker
+thread inside SDL/JNI would require a separate thread-attachment audit.
+
+### Related reports and their relevance
+
+- SDL forum report
+  [Android app stability — February 25–27, 2026](https://discourse.libsdl.org/t/android-app-stability/66406)
+  reports SDL2 Android GLES crashes and renderer/lifecycle instability. One
+  reproduced case was associated with a custom event filter, which this project
+  does not currently install. Treat it as lifecycle context, not as a matching
+  root cause.
+- SDL issue
+  [#14925 — native SDL code on the Activity thread — January 30, 2026](https://github.com/libsdl-org/SDL/issues/14925)
+  describes concurrency hazards when callbacks execute native SDL/user code on
+  the Android Activity thread rather than the main SDL C thread. It targets SDL3;
+  our bridge does not currently register such callbacks, so it is not direct
+  evidence for this SDL2 startup failure.
+- SDL2's
+  [Android README](https://wiki.libsdl.org/SDL2/README-android)
+  documents the background/foreground renderer restriction, Java-VM thread
+  attachment guidance, Logcat and native tombstone/addr2line workflow.
+
+### Logcat interpretation update
+
+- A crash before `AIWNIOS_STAGE=sdl_main_enter` points to library loading,
+  Activity/JNI setup or native entrypoint dispatch.
+- A crash after `runtime_call` and before `platform_start_enter` still points
+  first to Aiwnios bootstrap/HCRT/JIT, not SDL window lifecycle.
+- A crash after `platform_start_ready` but before `first_frame_presented`
+  narrows the problem to the first HolyC frame or platform bridge.
+- A crash after `first_frame_presented` immediately on home/back/screen-off,
+  or after restoring the app, makes the unhandled Android lifecycle events a
+  higher-priority suspect.
+
+Do not make a renderer or thread change based only on these reports. First preserve
+the full Logcat and native tombstone, then add HolyC pause/resume state and the
+smallest necessary platform event mapping only if the observed failure matches
+this lifecycle path.
+
+
+### Distinguish AOSP's default policy from hardened execmem restrictions
+
+Do not assume that every Android app process is denied executable anonymous memory.
+
+- AOSP's shared app-domain SELinux policy contains
+  `allow appdomain self:process execmem;` for application-specific JIT compilers.
+  OEM kernels and additional policy layers can differ, but the default AOSP rule
+  does not establish that ordinary Android denies our mappings.
+- GrapheneOS has a separate per-app **Dynamic code loading via memory** control.
+  Its reports show that, when this restriction is enabled, anonymous executable
+  mappings/protection changes can be denied and can abort otherwise working apps.
+  That is a specific hardened configuration, not a universal Android 14/15/16 rule.
+- Android 14's official safer-DCL behavior requires dynamically loaded files such
+  as DEX/JAR/APK files to be read-only. This is a file immutability rule and is not
+  itself a general ban on anonymous native JIT mappings.
+- Android 17 extends the read-only rule to native libraries loaded with
+  `System.load()` for apps targeting API 37+. This APK currently targets API 35,
+  and its SDL/Aiwnios libraries are packaged native libraries loaded by SDL's
+  normal startup path; this newer target-37 rule is not the cause of the present
+  build's crash.
+
+Therefore, the remaining RWX HolyC-heap mapping is a real Android-port portability
+and hardening gap, but should be treated as a **lower-confidence cause on a normal
+AOSP-derived ROM** until the device log shows an AVC/DENY_EXECMEM event, an
+`mprotect` permission failure, or a crash stack inside the allocator. If no such
+evidence appears, prioritize the exact tombstone stack instead of rewriting the
+memory allocator speculatively.
+
+
+### Post-build checks against the exact native APK — 2026-12-10
+
+The APK from main commit `983e7192e3e94f710cc8dfcf45efaa9c0a8fd76e`
+was extracted and inspected directly, rather than relying only on the build script.
+
+- `libmain.so`'s **dynamic symbol table** contains
+  `SDL_main` as `GLOBAL DEFAULT FUNC`. SDL's Android `SDLActivity` asks
+  `nativeRunMain` to resolve exactly that symbol with `dlsym`; the well-known
+  SDL launch failure where `SDL_main` is missing is therefore not present in
+  this APK.
+- `AiwniosMain` is a local text symbol in the final shared object, which is
+  sufficient for the direct same-library call from `RunAiwniosGame()`. The
+  game import registration entrypoint `AiwniosRegisterGameSymbols` is global.
+- Both packaged libraries have `PT_LOAD.p_align = 0x4000`.
+- Their uncompressed APK data offsets are 16-KiB aligned:
+  `libSDL2.so` at `0x0e0000`, `libmain.so` at `0x2c8000`.
+- Both libraries have a non-16-KiB-aligned `GNU_RELRO` end, but that fact alone
+  is **not** a failure. For each library, the `GNU_RELRO` segment exactly
+  occupies the remainder of its containing writable `LOAD` segment:
+  `LOAD.VirtAddr + LOAD.MemSiz == RELRO.VirtAddr + RELRO.MemSiz`.
+  This meets Android's documented third RELRO-compliance condition; there is no
+  writable data later in that same `LOAD` segment for page-rounded RELRO to
+  accidentally protect. The next writable `LOAD` begins in the following
+  16-KiB page.
+
+Thus, the common missing-`SDL_main` startup failure and the specific 16-KiB
+RELRO-overlap failure are ruled out for this exact artifact. This still does not
+prove that the app runs on the device: it does not exercise Android's runtime
+loader, HCRT JIT mappings, the live FFI call path, or the actual device page-size
+configuration.
+
+
+### Device-specific page size: measure it, do not infer it from Android version
+
+Android 15 and later can run with a 16-KiB kernel, but AOSP documents this as an
+available device/OEM configuration rather than something guaranteed by the Android
+version alone. On the affected phone, capture the actual value tomorrow:
+
+```sh
+adb shell getconf PAGE_SIZE
+```
+
+A result of `4096` means the 16-KiB ELF/RELRO path is not the immediate launch
+blocker on that boot. A result of `16384` means the 16-KiB ELF and RELRO checks
+above apply. The APK already passes the corresponding static layout checks, but
+the device page-size value should still be preserved with the crash log.
+
+The complete log capture can also include:
+
+```sh
+adb shell getprop ro.build.version.sdk
+adb shell dumpsys activity exit-info com.wolfcody.trashsurvivors.aiwnios
+```
+
+The first value records the API level; the second may preserve Android's recorded
+process exit reason and status after the crash. Availability/details of exit-info
+depend on the Android release and device build.

@@ -8,6 +8,13 @@ on:
       - "tests/aiwnios/**"
       - "src/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
+      - "app/build.gradle"
+      - "app/src/main/cpp/CMakeLists.txt"
+      - "app/src/main/cpp/sdl_bridge.c"
+      - "app/src/main/java/com/wolfcody/trashsurvivors/**"
+      - "scripts/apply_aiwnios_android_embed.py"
+      - "scripts/holyc_native_order.py"
+      - "toolchain/aiwnios-android-bionic.patch"
   push:
     branches: [main]
     paths:
@@ -15,6 +22,13 @@ on:
       - "tests/aiwnios/**"
       - "src/**/*.HC"
       - "docs/AIWNIOS_ANDROID_PORT.md"
+      - "scripts/holyc_native_order.py"
+      - "app/build.gradle"
+      - "app/src/main/cpp/CMakeLists.txt"
+      - "app/src/main/cpp/sdl_bridge.c"
+      - "app/src/main/java/com/wolfcody/trashsurvivors/**"
+      - "scripts/apply_aiwnios_android_embed.py"
+      - "toolchain/aiwnios-android-bionic.patch"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +41,9 @@ jobs:
     steps:
       - name: Checkout game repository
         uses: actions/checkout@v4
+
+      - name: Verify native Aiwnios function ordering
+        run: python3 scripts/holyc_native_order.py --src src
 
       - name: Install native Aiwnios build dependencies
         run: |
@@ -95,13 +112,16 @@ jobs:
             exit 1
           fi
 
-          # Compile and execute the actual HolyC game entry path. The test
-          # supplies harmless Platform* functions and emits one SDL-style
-          # quit event so GameMain initializes and exits deterministically.
+          # The wrapper defines AIWNIOS_HCRT_SMOKE and includes the real app boot.
+          # AiwniosGameBoot.HC injects deterministic Platform* stubs immediately
+          # after the platform declarations, then the verifier checks one frame
+          # and a clean shutdown.
           mkdir -p "$TEST_ROOT/TrashSurvivors/src"
           cp "$GITHUB_WORKSPACE"/src/*.HC "$TEST_ROOT/TrashSurvivors/src/"
           cp "$GITHUB_WORKSPACE/runtime/AiwniosGameBoot.HC" "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC"
+          cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_platform_stubs.HC" "$TEST_ROOT/TrashSurvivors/AiwniosPlatformSmoke.HC"
           cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_hcrt_smoke.HC" "$TEST_ROOT/arm64_game_hcrt_smoke.HC"
+          cp "$GITHUB_WORKSPACE/tests/aiwnios/arm64_game_hcrt_verify.HC" "$TEST_ROOT/arm64_game_hcrt_verify.HC"
           set +e
           timeout 120s "$BUILD/aiwnios" -d -c -t "$TEST_ROOT" "T:/arm64_game_hcrt_smoke.HC" 2>&1 | tee "$BUILD/game-hcrt-smoke.log"
           game_status=${PIPESTATUS[0]}
@@ -117,6 +137,28 @@ jobs:
             exit 1
           fi
 
+      - name: Stage the tested Aiwnios T drive for Android
+        run: |
+          set -euo pipefail
+          BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
+          TEST_ROOT="$RUNNER_TEMP/aiwnios-arm64-test-drive"
+          ANDROID_T="$BUILD/android-T-drive"
+          mkdir -p "$ANDROID_T/TrashSurvivors"
+          cp -R "$TEST_ROOT/Src" "$ANDROID_T/Src"
+          cp -R "$TEST_ROOT/God" "$ANDROID_T/God"
+          cp "$TEST_ROOT/Headers.HH" "$ANDROID_T/Headers.HH"
+          cp "$BUILD/HCRT2.BIN" "$BUILD/HCRT2.DBG.Z" "$ANDROID_T/"
+          mkdir -p "$ANDROID_T/TrashSurvivors/src"
+          cp "$TEST_ROOT/TrashSurvivors/src/"*.HC "$ANDROID_T/TrashSurvivors/src/"
+          cp "$TEST_ROOT/TrashSurvivors/AiwniosGameBoot.HC" "$ANDROID_T/TrashSurvivors/"
+          test -s "$ANDROID_T/HCRT2.BIN"
+          test -f "$ANDROID_T/Headers.HH"
+          test -s "$ANDROID_T/Src/KernelA.HH"
+          test -d "$ANDROID_T/God"
+          test -s "$ANDROID_T/TrashSurvivors/AiwniosGameBoot.HC"
+          test "$(find "$ANDROID_T/TrashSurvivors/src" -maxdepth 1 -name '*.HC' | wc -l)" -eq 6
+          du -sh "$ANDROID_T"
+
       - name: Record HCRT provenance
         run: |
           BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
@@ -130,6 +172,14 @@ jobs:
             cat "$BUILD/hcrt-sha256.txt"
           } > "$BUILD/HCRT-MANIFEST.txt"
 
+      - name: Upload Android Aiwnios T-drive assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: aiwnios-android-T-drive
+          path: ${{ runner.temp }}/aiwnios-arm64-hcrt/android-T-drive/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload ARM64 HCRT runtime artifact
         uses: actions/upload-artifact@v4
         with:
@@ -141,3 +191,127 @@ jobs:
             ${{ runner.temp }}/aiwnios-arm64-hcrt/hcrt-smoke.log
           if-no-files-found: error
           retention-days: 14
+
+  build-android-runtime-apk:
+    name: Build experimental Android APK (native HolyC)
+    needs: build-arm64-hcrt
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the tested Aiwnios T drive
+        uses: actions/download-artifact@v4
+        with:
+          name: aiwnios-android-T-drive
+          path: app/src/main/aiwniosAssets/T
+
+      - name: Stamp packaged runtime provenance
+        env:
+          AIWNIOS_SHA: 1ae442151fabef32d3ca43604ecb6470d6da9e23
+        run: |
+          test -s app/src/main/aiwniosAssets/T/HCRT2.BIN
+          test -f app/src/main/aiwniosAssets/T/Headers.HH
+          test -s app/src/main/aiwniosAssets/T/TrashSurvivors/AiwniosGameBoot.HC
+          printf 'game_commit=%s\naiwnios_commit=%s\n' "$GITHUB_SHA" "$AIWNIOS_SHA" \
+            > app/src/main/aiwniosAssets/T/AIWNIOS_ASSET_REVISION
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;30.0.16248370" \
+            "cmake;3.31.6"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Download pinned SDL2 Android sources
+        run: bash scripts/prepare_sdl2.sh
+
+      - name: Fetch pinned Aiwnios Android runtime source
+        env:
+          AIWNIOS_SHA: 1ae442151fabef32d3ca43604ecb6470d6da9e23
+        run: |
+          mkdir -p app/libs
+          git init app/libs/Aiwnios
+          git -C app/libs/Aiwnios remote add origin https://github.com/aiwnios/Aiwnios.git
+          git -C app/libs/Aiwnios fetch --depth=1 origin "$AIWNIOS_SHA"
+          git -C app/libs/Aiwnios checkout --detach FETCH_HEAD
+          test "$(git -C app/libs/Aiwnios rev-parse HEAD)" = "$AIWNIOS_SHA"
+
+      - name: Apply pinned Android Bionic and embedded-runtime changes
+        run: |
+          git -C app/libs/Aiwnios apply "$GITHUB_WORKSPACE/toolchain/aiwnios-android-bionic.patch"
+          python3 scripts/apply_aiwnios_android_embed.py app/libs/Aiwnios
+
+      - name: Verify Android Aiwnios JIT uses W^X transitions
+        run: |
+          MIR_ALLOCATOR="app/libs/Aiwnios/vendor/mir/mir-code-alloc-default.c"
+          grep -Fq 'native_prot = prot == PROT_WRITE_EXEC ? (PROT_READ | PROT_WRITE)' "$MIR_ALLOCATOR"
+          grep -Fq 'mprotect (addr, len, native_prot)' "$MIR_ALLOCATOR"
+          grep -Fq 'return mmap (NULL, len, PROT_READ | PROT_WRITE,' "$MIR_ALLOCATOR"
+          grep -Fq '__builtin___clear_cache ((char *) addr, (char *) addr + len);' "$MIR_ALLOCATOR"
+
+      - name: HolyC language guard (no transpilation)
+        run: python3 scripts/holyc_lint.py --src src
+
+      - name: Verify Aiwnios platform symbol ABI bridge on host
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror=return-type \
+            -Iapp/src/main/cpp \
+            scripts/aiwnios_game_symbols_smoke.c \
+            app/src/main/cpp/aiwnios_game_symbols.c \
+            -lm -o /tmp/aiwnios-platform-symbol-smoke
+          /tmp/aiwnios-platform-symbol-smoke
+
+      - name: Build experimental APK without generated game C
+        run: gradle --no-daemon --max-workers=2 --stacktrace -PaiwniosRuntime=true :app:assembleDebug
+
+      - name: Verify experimental APK uses native Aiwnios entrypoint
+        run: |
+          NATIVE_LIB="$(find app/build/intermediates/cxx -type f -path '*/obj/arm64-v8a/libmain.so' -print -quit)"
+          test -n "$NATIVE_LIB"
+          NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/30.0.16248370}"
+          LLVM_NM="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          test -x "$LLVM_NM"
+          "$LLVM_NM" --defined-only "$NATIVE_LIB" | tee "$RUNNER_TEMP/aiwnios-libmain-symbols.txt"
+          grep -q "AiwniosMain" "$RUNNER_TEMP/aiwnios-libmain-symbols.txt"
+          grep -q "AiwniosRegisterGameSymbols" "$RUNNER_TEMP/aiwnios-libmain-symbols.txt"
+          if grep -q '[[:space:]]GameMain$' "$RUNNER_TEMP/aiwnios-libmain-symbols.txt"; then
+            echo "Generated C GameMain unexpectedly linked into the native HolyC APK." >&2
+            exit 1
+          fi
+          echo "Experimental libmain.so contains Aiwnios but no transpiled GameMain."
+
+      - name: Rename experimental APK
+        run: |
+          mkdir -p artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/game-aiwnios-experimental.apk
+          test -s artifacts/game-aiwnios-experimental.apk
+          sha256sum artifacts/game-aiwnios-experimental.apk
+
+      - name: Upload experimental Aiwnios APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-aiwnios-experimental-apk
+          path: artifacts/game-aiwnios-experimental.apk
+          if-no-files-found: error
+          retention-days: 14
+

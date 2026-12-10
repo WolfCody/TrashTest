@@ -1,3 +1,5 @@
+
+
 F64 Clamp(F64 value, F64 low, F64 high) {
     if (value < low) return low;
     if (value > high) return high;
@@ -15,55 +17,6 @@ F64 Random01(I64 salt) {
     seed = seed & 2147483647;
     /* Floating divisor promotes seed to F64 without an explicit cast. */
     return seed / 2147483647.0;
-}
-
-U0 DrawText(U8 *text, F64 x, F64 y, F64 scale, U8 r, U8 g, U8 b) {
-    I64 index = 0;
-    while (text[index] != 0) {
-        U8 character = text[index];
-        I64 row = 0;
-        while (row < 5) {
-            I64 bits = GlyphRow(character, row);
-            I64 column = 0;
-            while (column < 3) {
-                if ((bits & (1 << (2 - column))) != 0) {
-                    PlatformRect(x + column * scale, y + row * scale, scale, scale, r, g, b, 255);
-                }
-                column++;
-            }
-            row++;
-        }
-        x += scale * 4.0;
-        index++;
-    }
-}
-
-U0 DrawInt(I64 number, F64 x, F64 y, F64 scale, U8 r, U8 g, U8 b) {
-    U8 digits[20];
-    I64 count = 0;
-    I64 value = number;
-    if (value < 0) value = -value;
-    if (value == 0) {
-        digits[count] = 48;
-        count++;
-    }
-    while (value > 0 && count < 18) {
-        digits[count] = (U8)(48 + value % 10);
-        value = value / 10;
-        count++;
-    }
-    if (number < 0 && count < 19) {
-        digits[count] = 45;
-        count++;
-    }
-    while (count > 0) {
-        count--;
-        U8 one[2];
-        one[0] = digits[count];
-        one[1] = 0;
-        DrawText(one, x, y, scale, r, g, b);
-        x += scale * 4.0;
-    }
 }
 
 I64 GlyphRow(U8 c, I64 row) {
@@ -176,11 +129,65 @@ I64 GlyphRow(U8 c, I64 row) {
     if (c == 57) {
         if (row == 0) return 7; if (row == 1) return 5; if (row == 2) return 7; if (row == 3) return 1; return 6;
     }
-    if (c == 58) return (row == 1 || row == 3) ? 2 : 0;
-    if (c == 45) return row == 2 ? 7 : 0;
+    if (c == 58) {
+        if (row == 1 || row == 3) return 2;
+        return 0;
+    }
+    if (c == 45) {
+        if (row == 2) return 7;
+        return 0;
+    }
     if (c == 47) {
         if (row == 0) return 1; if (row == 1) return 1; if (row == 2) return 2; if (row == 3) return 4; return 4;
     }
     return 0;
 }
 
+U0 DrawText(U8 *text, F64 x, F64 y, F64 scale, U8 r, U8 g, U8 b) {
+    I64 index = 0;
+    while (text[index] != 0) {
+        U8 character = text[index];
+        I64 row = 0;
+        while (row < 5) {
+            I64 bits = GlyphRow(character, row);
+            I64 column = 0;
+            while (column < 3) {
+                if ((bits & (1 << (2 - column))) != 0) {
+                    PlatformRect(x + column * scale, y + row * scale, scale, scale, r, g, b, 255);
+                }
+                column++;
+            }
+            row++;
+        }
+        x += scale * 4.0;
+        index++;
+    }
+}
+
+U0 DrawInt(I64 number, F64 x, F64 y, F64 scale, U8 r, U8 g, U8 b) {
+    U8 digits[20];
+    I64 count = 0;
+    I64 value = number;
+    if (value < 0) value = -value;
+    if (value == 0) {
+        digits[count] = 48;
+        count++;
+    }
+    while (value > 0 && count < 18) {
+        digits[count] = (U8)(48 + value % 10);
+        value = value / 10;
+        count++;
+    }
+    if (number < 0 && count < 19) {
+        digits[count] = 45;
+        count++;
+    }
+    while (count > 0) {
+        count--;
+        U8 one[2];
+        one[0] = digits[count];
+        one[1] = 0;
+        DrawText(one, x, y, scale, r, g, b);
+        x += scale * 4.0;
+    }
+}

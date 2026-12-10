@@ -2,17 +2,21 @@ plugins {
     id 'com.android.application'
 }
 
+def aiwniosRuntimeEnabled = project.hasProperty('aiwniosRuntime') &&
+        project.property('aiwniosRuntime').toString().toBoolean()
+
 android {
     namespace 'com.wolfcody.trashsurvivors'
     compileSdk 36
     ndkVersion '30.0.16248370'
 
     defaultConfig {
-        applicationId 'com.wolfcody.trashsurvivors'
+        applicationId aiwniosRuntimeEnabled ? 'com.wolfcody.trashsurvivors.aiwnios' : 'com.wolfcody.trashsurvivors'
         minSdk 23
         targetSdk 35
         versionCode 1
-        versionName '0.1.0'
+        versionName aiwniosRuntimeEnabled ? '0.1.0-aiwnios' : '0.1.0'
+        buildConfigField 'boolean', 'AIWNIOS_ANDROID_RUNTIME_ENABLED', aiwniosRuntimeEnabled.toString()
 
         ndk {
             abiFilters 'arm64-v8a'
@@ -20,10 +24,14 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments '-DANDROID_PLATFORM=android-23', '-DANDROID_STL=c++_static'
+                arguments '-DANDROID_PLATFORM=android-23', '-DANDROID_STL=c++_static', "-DAIWNIOS_ANDROID_RUNTIME=${aiwniosRuntimeEnabled ? 'ON' : 'OFF'}"
                 cFlags '-std=c11'
             }
         }
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {
@@ -36,6 +44,10 @@ android {
             path file('src/main/cpp/CMakeLists.txt')
             version '3.31.6'
         }
+    }
+
+    if (aiwniosRuntimeEnabled) {
+        sourceSets.main.assets.srcDir file('src/main/aiwniosAssets')
     }
 
     packaging {

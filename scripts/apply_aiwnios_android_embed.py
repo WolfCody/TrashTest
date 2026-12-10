@@ -164,6 +164,43 @@ static int aiwnios_game_symbols_registered;
   } else {
 ''',
     )
+    # Android must not inherit MIR's upstream default RWX mappings.
+    # _MIR_set_code brackets relocation writes with WRITE_EXEC and READ_EXEC,
+    # while mir.cc flushes the instruction cache after publishing code.
+    # Map pages RW first, then enforce RW -> RX with mprotect.
+    mir_allocator = root / "vendor" / "mir" / "mir-code-alloc-default.c"
+    replace_once(
+        mir_allocator,
+        """#if !defined(__APPLE__) || !defined(__aarch64__)
+  return 0;
+#elif defined(AIWN_MIR_APPLE_JIT)""",
+        """#if defined(__ANDROID__)
+  native_prot = prot == PROT_WRITE_EXEC ? (PROT_READ | PROT_WRITE)
+                                       : (PROT_READ | PROT_EXEC);
+  if (mprotect (addr, len, native_prot) != 0) {
+    perror ("Aiwnios Android JIT mprotect");
+    abort ();
+  }
+  if (prot == PROT_READ_EXEC)
+    __builtin___clear_cache ((char *) addr, (char *) addr + len);
+  return 0;
+#elif !defined(__APPLE__) || !defined(__aarch64__)
+  return 0;
+#elif defined(AIWN_MIR_APPLE_JIT)""",
+    )
+    replace_once(
+        mir_allocator,
+        """  return rx != NULL ? rx : MAP_FAILED;
+#else
+  /* AIWN: RWX from the start -- no W^X flip needed when relocations land. */""",
+        """  return rx != NULL ? rx : MAP_FAILED;
+#elif defined(__ANDROID__)
+  /* Keep JIT pages writable but non-executable until MIR publishes them. */
+  return mmap (NULL, len, PROT_READ | PROT_WRITE,
+               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+#else
+  /* AIWN: RWX from the start -- no W^X flip needed when relocations land. */""",
+    )
     replace_once(
         root / "Src" / "FULL_PACKAGE.HC",
         '''  if (CmdLineBootFileCnt)
@@ -188,7 +225,7 @@ def main() -> None:
     parser.add_argument("aiwnios_source", type=Path)
     args = parser.parse_args()
     root = args.aiwnios_source.resolve()
-    for relative in ("CMakeLists.txt", "c/CMakeLists.txt", "c/main.c", "Src/FULL_PACKAGE.HC"):
+    for relative in ("CMakeLists.txt", "c/CMakeLists.txt", "c/main.c", "Src/FULL_PACKAGE.HC", "vendor/mir/mir-code-alloc-default.c"):
         if not (root / relative).is_file():
             raise SystemExit(f"Missing pinned Aiwnios source file: {relative}")
     apply(root)

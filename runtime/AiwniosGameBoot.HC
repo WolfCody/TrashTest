@@ -5,6 +5,9 @@
 
 #include "T:/TrashSurvivors/src/00_types.HC"
 #include "T:/TrashSurvivors/src/01_platform.HC"
+#ifdef AIWNIOS_HCRT_SMOKE
+#include "T:/TrashSurvivors/AiwniosPlatformSmoke.HC"
+#endif
 #include "T:/TrashSurvivors/src/10_primitives.HC"
 #include "T:/TrashSurvivors/src/20_game.HC"
 #include "T:/TrashSurvivors/src/30_render.HC"

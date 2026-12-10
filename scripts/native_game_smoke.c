@@ -320,6 +320,31 @@ int main(void)
     assert(RunSpawnPeriod() >= 0.20 && RunSpawnPeriod() <= 0.92);
     assert(RunEliteChance() >= 0.075 && RunEliteChance() <= 0.23);
 
+    /* Threat tiers reward each transition exactly once and feed the
+     * pressure indicator used by the run HUD. */
+    GameReset();
+    game.elapsed = 180.0;
+    int wave_coins = game.coins;
+    RunThreatUpdate();
+    assert(game.pressureTier == 1);
+    assert(game.waveBannerWait > 0.0);
+    assert(game.coins > wave_coins);
+    wave_coins = game.coins;
+    RunThreatUpdate();
+    assert(game.coins == wave_coins);
+    assert(game.pressureTier == 1);
+
+    /* Elite affixes have distinct bounty values and combo multipliers. */
+    game.comboCount = 4;
+    assert(RunComboMultiplier() == 1.0);
+    game.comboCount = 5;
+    assert(RunComboMultiplier() == 1.25);
+    game.comboCount = 20;
+    assert(RunComboMultiplier() == 2.0);
+    assert(RunEliteBounty(0) == 8);
+    assert(RunEliteBounty(1) == 10);
+    assert(RunEliteBounty(2) == 12);
+
     /* Achievement flags are awarded once, and the final score is settled
      * exactly once with a rank-based run bonus. */
     GameReset();

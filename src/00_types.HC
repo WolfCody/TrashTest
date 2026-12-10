@@ -12,6 +12,9 @@ class Enemy {
     F64 dashWait;
     F64 dashTime;
     I64 kind;
+    I64 elite;
+    I64 eliteVariant;
+    F64 elitePulseWait;
     I64 alive;
 };
 
@@ -105,6 +108,26 @@ class GameState {
     F64 shieldFlashWait;
     F64 musicWait;
     F64 pickupSoundWait;
+    F64 comboWait;
+    F64 comboBannerWait;
+    F64 contractTarget;
+    F64 contractProgress;
+    F64 contractWait;
+    F64 contractBannerWait;
+    F64 achievementBannerWait;
+    F64 damageTaken;
+    I64 comboCount;
+    I64 bestCombo;
+    I64 eliteKills;
+    I64 contractType;
+    I64 contractStage;
+    I64 contractComplete;
+    I64 contractReward;
+    I64 achievementMask;
+    I64 achievementBannerId;
+    I64 runScore;
+    I64 crystalsCollected;
+    I64 chestsOpened;
     I64 level;
     I64 damage;
     I64 kills;

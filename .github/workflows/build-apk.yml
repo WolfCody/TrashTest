@@ -83,6 +83,9 @@ jobs:
       - name: HolyC language guard
         run: python3 scripts/holyc_lint.py --src src
 
+      - name: Native Aiwnios source-order guard
+        run: python3 scripts/holyc_native_order.py --src src
+
       - name: Transpile HolyC to C
         run: python3 scripts/holyc_transpile.py --src src --out app/build/generated/holyc/game.c
 

@@ -793,7 +793,7 @@ U0 UpdateMerchant(F64 delta) {
 
 U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
     I64 i = 0;
-    while (i < 8) {
+    while (i < 9) {
         if (weapons[i].wait > 0.0) weapons[i].wait -= delta;
         i++;
     }

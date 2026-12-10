@@ -32,19 +32,32 @@ set(BUILD_HCRT OFF CACHE BOOL "Do not run an Android target bootstrap at build t
 set(AIWN_SKIP_BOOTSTRAP ON CACHE BOOL "Do not run an Android target bootstrap at build time" FORCE)
 add_subdirectory("${AIWNIOS_SOURCE_DIR}" Aiwnios EXCLUDE_FROM_ALL)
 
-set(HOLYC_GAME_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../../../build/generated/holyc/game.c")
-if(NOT EXISTS "${HOLYC_GAME_SOURCE}")
-    message(FATAL_ERROR "Generated HolyC C file is missing. Run scripts/holyc_lint.py and scripts/holyc_transpile.py first.")
-endif()
+option(AIWNIOS_ANDROID_RUNTIME "Launch the game inside the embedded Aiwnios HolyC runtime" OFF)
 
-add_library(main SHARED
+set(MAIN_SOURCES
     sdl_bridge.c
     aiwnios_game_symbols.c
-    "${HOLYC_GAME_SOURCE}"
 )
+
+if(AIWNIOS_ANDROID_RUNTIME)
+    # Native HolyC execution is the production path for the experimental APK.
+    # Do not include the generated C translation of the game.
+    list(APPEND MAIN_SOURCES)
+else()
+    set(HOLYC_GAME_SOURCE "${CMAKE_CURRENT_LIST_DIR}/../../../build/generated/holyc/game.c")
+    if(NOT EXISTS "${HOLYC_GAME_SOURCE}")
+        message(FATAL_ERROR "Generated HolyC C file is missing. Build the legacy APK with scripts/holyc_transpile.py or enable AIWNIOS_ANDROID_RUNTIME.")
+    endif()
+    list(APPEND MAIN_SOURCES "${HOLYC_GAME_SOURCE}")
+endif()
+
+add_library(main SHARED ${MAIN_SOURCES})
 
 target_include_directories(main PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_compile_definitions(main PRIVATE SDL_MAIN_HANDLED=1)
+if(AIWNIOS_ANDROID_RUNTIME)
+    target_compile_definitions(main PRIVATE AIWNIOS_ANDROID_RUNTIME=1)
+endif()
 target_compile_options(main PRIVATE -Wall -Wextra -Werror=return-type)
 target_link_libraries(main PRIVATE SDL2 SDL2main android log m aiwnios)
 

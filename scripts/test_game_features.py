@@ -172,13 +172,16 @@ class HolyCGameFeatureTests(unittest.TestCase):
             "RunContractStart", "RunContractFinish", "RunContractEvent",
             "RunComboKill", "RunRegisterEnemyKill", "RunRegisterCrystal",
             "RunRegisterChest", "RunRegisterBoss", "RunCheckAchievements",
-            "RunProgressionUpdate", "RunProgressionReset",
+            "RunProgressionUpdate", "RunProgressionReset", "RunThreatUpdate",
         ):
             self.assertIn(name + "(", director)
         self.assertIn("enemies[slot].elite = 1", director)
         self.assertIn("game.contractComplete = 1", director)
         self.assertIn("game.comboCount += gain", director)
         self.assertIn("game.achievementMask = game.achievementMask | bit", director)
+        self.assertIn("game.waveBannerWait = 3.2", director)
+        self.assertIn("RunFinalize();", self.game)
+        self.assertIn("RunEliteBounty(enemies[slot].eliteVariant)", director)
         self.assertIn("RunRegisterEnemyKill(j);", self.game)
         self.assertIn("RunRegisterCrystal();", self.game)
         self.assertIn("RunRegisterChest();", self.game)

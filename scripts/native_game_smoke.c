@@ -103,6 +103,46 @@ int main(void)
     assert(game.coins < 100);
     assert(weapons[1].level == 1);
 
+    /* Void Lance pierces two separated enemies without being consumed. */
+    GameReset();
+    game.spawnWait = 1000.0;
+    game.attackWait = 1000.0;
+    game.audioEnabled = 0;
+    enemies[0].alive = 1;
+    enemies[0].x = 43.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 50.0;
+    enemies[0].speed = 0.0;
+    enemies[1].alive = 1;
+    enemies[1].x = 129.0;
+    enemies[1].y = 0.0;
+    enemies[1].hp = 50.0;
+    enemies[1].speed = 0.0;
+    FireSpark(100.0, 0.0, 430.0, 8, 7);
+    GameUpdate(0.10);
+    assert(sparks[0].alive == 1);
+    assert(sparks[0].pierce == 2);
+    assert(enemies[0].hp == 43.0);
+    GameUpdate(0.10);
+    assert(sparks[0].alive == 1);
+    assert(sparks[0].pierce == 1);
+    assert(enemies[1].hp == 43.0);
+
+    /* The normal Scrap Bolt keeps its original single-hit behavior. */
+    GameReset();
+    game.spawnWait = 1000.0;
+    game.attackWait = 1000.0;
+    game.audioEnabled = 0;
+    enemies[0].alive = 1;
+    enemies[0].x = 43.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 50.0;
+    enemies[0].speed = 0.0;
+    FireSpark(100.0, 0.0, 430.0, 0, 7);
+    GameUpdate(0.10);
+    assert(sparks[0].alive == 0);
+    assert(enemies[0].hp == 43.0);
+
     /* Area weapons share the real collision/damage path with boss rewards. */
     GameReset();
     SpawnEnemy(1.0, 0.0, 25.0);

@@ -292,6 +292,10 @@ U0 RunProgressionUpdate(F64 delta) {
         game.eliteFlashWait -= delta;
         if (game.eliteFlashWait < 0.0) game.eliteFlashWait = 0.0;
     }
+    if (game.waveBannerWait > 0.0) {
+        game.waveBannerWait -= delta;
+        if (game.waveBannerWait < 0.0) game.waveBannerWait = 0.0;
+    }
     if (game.runResultWait > 0.0) {
         game.runResultWait -= delta;
         if (game.runResultWait < 0.0) game.runResultWait = 0.0;
@@ -304,6 +308,7 @@ U0 RunProgressionUpdate(F64 delta) {
         game.achievementBannerWait -= delta;
         if (game.achievementBannerWait < 0.0) game.achievementBannerWait = 0.0;
     }
+    RunThreatUpdate();
     RunComboUpdate(delta);
     RunContractUpdate(delta);
     RunCheckAchievements();
@@ -335,6 +340,8 @@ U0 RunProgressionReset() {
     game.eliteFlashX = 0.0;
     game.eliteFlashY = 0.0;
     game.runResultWait = 0.0;
+    game.waveBannerWait = 0.0;
+    game.pressureTier = 0;
     game.runFinalized = 0;
     game.runRank = 0;
     game.runReward = 0;

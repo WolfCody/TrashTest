@@ -288,7 +288,7 @@ int main(void)
     /* Orders pay once, show the completion state, then rotate to the next
      * objective without carrying old progress forward. */
     GameReset();
-    I64 order_coins_before = game.coins;
+    int64_t order_coins_before = game.coins;
     RunContractEvent(1, 5);
     assert(game.contractProgress == 5.0);
     RunContractEvent(1, 7);

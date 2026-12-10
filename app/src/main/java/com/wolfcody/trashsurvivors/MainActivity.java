@@ -13,14 +13,19 @@ public final class MainActivity extends SDLActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Log.i(TAG, "AIWNIOS_STAGE=activity_on_create runtimeEnabled="
+                + BuildConfig.AIWNIOS_ANDROID_RUNTIME_ENABLED);
         if (BuildConfig.AIWNIOS_ANDROID_RUNTIME_ENABLED) {
             try {
                 AiwniosAssetInstaller.install(this);
-            } catch (IOException error) {
-                // Keep startup deterministic; the native runtime will report the missing drive.
-                Log.e(TAG, "Could not prepare the Aiwnios runtime assets", error);
+                Log.i(TAG, "AIWNIOS_STAGE=activity_assets_ready");
+            } catch (IOException | RuntimeException error) {
+                // Keep native startup diagnostics available; the C bridge will
+                // independently report the first missing T: drive file.
+                Log.e(TAG, "AIWNIOS_STAGE=activity_asset_install_failed", error);
             }
         }
         super.onCreate(savedInstanceState);
+        Log.i(TAG, "AIWNIOS_STAGE=sdl_activity_created");
     }
 }

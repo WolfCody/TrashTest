@@ -5,7 +5,7 @@ Spark sparks[96];
 Crystal crystals[96];
 Chest chests[8];
 Merchant merchant;
-WeaponState weapons[8];
+WeaponState weapons[9];
 PassiveState passives[5];
 Vec2 chainPoints[9];
 I64 chainPointCount;
@@ -141,9 +141,22 @@ U0 SpawnEnemy(F64 directionX, F64 directionY, F64 distance) {
     F64 wave = game.elapsed / 75.0;
     enemies[slot].x = game.player.x + directionX * distance;
     enemies[slot].y = game.player.y + directionY * distance;
+    enemies[slot].kind = (I64)(Random01(randomSeed++) * 4.0);
     enemies[slot].hp = 1.0 + wave;
     enemies[slot].speed = 46.0 + Random01(randomSeed++) * 24.0 + wave * 1.4;
     enemies[slot].slowWait = 0.0;
+    enemies[slot].dashWait = 1.2 + Random01(randomSeed++) * 1.8;
+    enemies[slot].dashTime = 0.0;
+    if (enemies[slot].kind == 1) {
+        enemies[slot].speed *= 1.34;
+        enemies[slot].hp *= 0.82;
+    } else if (enemies[slot].kind == 2) {
+        enemies[slot].speed *= 0.62;
+        enemies[slot].hp *= 2.65;
+    } else if (enemies[slot].kind == 3) {
+        enemies[slot].speed *= 1.12;
+        enemies[slot].hp *= 0.72;
+    }
     enemies[slot].alive = 1;
 }
 
@@ -166,7 +179,7 @@ U0 SpawnChest(F64 x, F64 y) {
 }
 
 U0 GrantWeapon(I64 weaponId) {
-    if (weaponId < 0 || weaponId >= 8) return;
+    if (weaponId < 0 || weaponId >= 9) return;
     if (weapons[weaponId].level < 5) weapons[weaponId].level += 1;
     weapons[weaponId].wait = 0.12;
 }
@@ -186,14 +199,17 @@ U0 GameReset() {
     while (i < 96) {
         enemies[i].alive = 0;
         enemies[i].slowWait = 0.0;
+        enemies[i].dashWait = 0.0;
+        enemies[i].dashTime = 0.0;
+        enemies[i].kind = 0;
         crystals[i].alive = 0;
         sparks[i].alive = 0;
         chainVisited[i] = 0;
         i++;
     }
     i = 0;
-    while (i < 8) {
-        chests[i].alive = 0;
+    while (i < 9) {
+        if (i < 8) chests[i].alive = 0;
         weapons[i].level = 0;
         weapons[i].wait = 0.0;
         i++;
@@ -290,6 +306,8 @@ U0 FireSpark(F64 targetX, F64 targetY, F64 speed, I64 weaponType, I64 damage) {
     sparks[slot].life = 1.6;
     sparks[slot].damage = damage;
     sparks[slot].weaponType = weaponType;
+    sparks[slot].pierce = 0;
+    if (weaponType == 8) sparks[slot].pierce = 3;
     sparks[slot].alive = 1;
 }
 
@@ -353,8 +371,8 @@ U0 BuildShopOffers() {
 }
 
 U0 OpenChest(I64 slot) {
-    I64 weaponId = 1 + (I64)(Random01(randomSeed++) * 7.0);
-    if (weapons[weaponId].level >= 5) weaponId = weaponId % 7 + 1;
+    I64 weaponId = 1 + (I64)(Random01(randomSeed++) * 8.0);
+    if (weapons[weaponId].level >= 5) weaponId = weaponId % 8 + 1;
     GrantWeapon(weaponId);
     AwardCoins(8 + game.bossesDefeated * 2);
     chests[slot].alive = 0;
@@ -776,7 +794,7 @@ U0 UpdateMerchant(F64 delta) {
 
 U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
     I64 i = 0;
-    while (i < 8) {
+    while (i < 9) {
         if (weapons[i].wait > 0.0) weapons[i].wait -= delta;
         i++;
     }
@@ -838,6 +856,12 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
         ApplyChainStrike(targetX, targetY, 3 + weapons[7].level,
                          game.damage * 2 + weapons[7].level * 2);
         weapons[7].wait = Clamp(3.4 - (F64)weapons[7].level * 0.34, 1.6, 3.4);
+    }
+
+    if (weapons[8].level > 0 && weapons[8].wait <= 0.0 && hasTarget != 0) {
+        FireSpark(targetX, targetY, 430.0, 8,
+                  game.damage * 3 + weapons[8].level * 4);
+        weapons[8].wait = Clamp(5.4 - (F64)weapons[8].level * 0.48, 2.8, 5.4);
     }
 }
 
@@ -907,9 +931,29 @@ U0 GameUpdate(F64 delta) {
             }
             F64 enemySpeed = enemies[i].speed;
             if (enemies[i].slowWait > 0.0) enemySpeed = enemySpeed * 0.42;
+            if (enemies[i].kind == 1) {
+                enemies[i].dashWait -= delta;
+                if (enemies[i].dashWait <= 0.0 && enemies[i].dashTime <= 0.0) {
+                    enemies[i].dashTime = 0.42;
+                    enemies[i].dashWait = 2.8;
+                }
+                if (enemies[i].dashTime > 0.0) {
+                    enemies[i].dashTime -= delta;
+                    enemySpeed *= 2.35;
+                }
+            }
             if (distance > 0.1) {
-                enemies[i].x += dx / distance * enemySpeed * delta;
-                enemies[i].y += dy / distance * enemySpeed * delta;
+                F64 moveX = dx / distance;
+                F64 moveY = dy / distance;
+                if (enemies[i].kind == 3) {
+                    F64 weave = Sin(game.elapsed * 4.2 + (F64)i * 1.7) * 0.34;
+                    F64 sideX = -moveY;
+                    F64 sideY = moveX;
+                    moveX += sideX * weave;
+                    moveY += sideY * weave;
+                }
+                enemies[i].x += moveX * enemySpeed * delta;
+                enemies[i].y += moveY * enemySpeed * delta;
             }
             F64 squared = dx * dx + dy * dy;
             if (squared < nearestDistance) {
@@ -918,7 +962,11 @@ U0 GameUpdate(F64 delta) {
                 targetBoss = 0;
             }
             if (squared < 27.0 * 27.0 && game.hitWait <= 0.0) {
-                ApplyPlayerDamage(8.0);
+                F64 contactDamage = 8.0;
+                if (enemies[i].kind == 1) contactDamage = 10.0;
+                else if (enemies[i].kind == 2) contactDamage = 14.0;
+                else if (enemies[i].kind == 3) contactDamage = 7.0;
+                ApplyPlayerDamage(contactDamage);
                 game.hitWait = 0.58;
                 PlaySfx(8);
             }
@@ -964,7 +1012,13 @@ U0 GameUpdate(F64 delta) {
                 while (j < 96) {
                     if (enemies[j].alive != 0 &&
                         DistanceSquared(sparks[i].x, sparks[i].y, enemies[j].x, enemies[j].y) < 400.0) {
-                        sparks[i].alive = 0;
+                        if (sparks[i].weaponType == 8 && sparks[i].pierce > 0) {
+                            sparks[i].pierce -= 1;
+                            sparks[i].x += sparks[i].vx * 0.10;
+                            sparks[i].y += sparks[i].vy * 0.10;
+                        } else {
+                            sparks[i].alive = 0;
+                        }
                         enemies[j].hp -= (F64)sparks[i].damage;
                         if (enemies[j].hp <= 0.0) {
                             SpawnCrystal(enemies[j].x, enemies[j].y);

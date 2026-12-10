@@ -47,8 +47,12 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("AwardCoins(14);", self.game)
         self.assertIn("while (drop < 8)", self.game)
 
-    def test_eight_weapon_types_have_distinct_combat_paths(self) -> None:
-        self.assertIn("WeaponState weapons[8]", self.game)
+    def test_nine_weapon_types_have_distinct_combat_paths(self) -> None:
+        self.assertIn("WeaponState weapons[9]", self.game)
+        self.assertIn("FireSpark(targetX, targetY, 430.0, 8", self.game)
+        self.assertIn("sparks[slot].pierce = 0;", self.game)
+        self.assertIn("if (weaponType == 8) sparks[slot].pierce = 3;", self.game)
+        self.assertIn("weapons[8].level > 0", self.game)
         self.assertIn("FireSpark(targetX, targetY, 560.0, 0, game.damage)", self.game)
         self.assertIn("ApplyAreaDamage(48.0", self.game)
         self.assertIn("ApplyAreaDamage(128.0", self.game)
@@ -58,7 +62,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("U0 ApplyMeteorDamage(", self.game)
         self.assertIn("U0 ApplyChainStrike(", self.game)
         self.assertIn("enemySpeed = enemySpeed * 0.42", self.game)
-        for name in ("BOLT", "ORB", "ARC", "SHARD", "FLAME", "FROST", "MET", "ZAP"):
+        for name in ("BOLT", "ORB", "ARC", "SHARD", "FLAME", "FROST", "MET", "ZAP", "VOID"):
             self.assertIn(f'DrawText("{name}"', self.render)
 
     def test_frost_meteor_and_chain_weapons_have_real_effects(self) -> None:
@@ -75,7 +79,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("if (weapons[weaponId].level < 5)", self.game)
         self.assertIn("weapons[weaponId].level += 1", self.game)
         self.assertIn("weapons[7].level > 0", self.game)
-        self.assertIn("weaponId < 0 || weaponId >= 8", self.game)
+        self.assertIn("weaponId < 0 || weaponId >= 9", self.game)
 
     def test_five_passive_survival_perks_have_distinct_effects(self) -> None:
         self.assertIn("PassiveState passives[5]", self.game)
@@ -103,7 +107,7 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("U0 OpenChest(I64 slot)", self.game)
         self.assertIn("GrantWeapon(weaponId)", self.game)
         self.assertIn("U0 UpdateChests()", self.game)
-        self.assertIn("Random01(randomSeed++) * 7.0", self.game)
+        self.assertIn("Random01(randomSeed++) * 8.0", self.game)
 
     def test_trader_has_rotation_prices_and_purchase_validation(self) -> None:
         self.assertIn("U0 SpawnMerchant()", self.game)
@@ -120,6 +124,16 @@ class HolyCGameFeatureTests(unittest.TestCase):
         self.assertIn("y >= 50.0 && y <= 78.0", self.game)
         self.assertIn("UpdateMerchant(0.016)", self.native_smoke)
         self.assertIn('DrawText("SHOP"', self.render)
+
+    def test_enemy_archetypes_have_distinct_stats_and_ai(self) -> None:
+        self.assertIn("I64 kind;", self.types)
+        self.assertIn("enemies[slot].kind = (I64)(Random01(randomSeed++) * 4.0)", self.game)
+        self.assertIn("enemies[slot].speed *= 1.34", self.game)
+        self.assertIn("enemies[slot].hp *= 2.65", self.game)
+        self.assertIn("enemies[i].dashTime = 0.42", self.game)
+        self.assertIn("Sin(game.elapsed * 4.2", self.game)
+        self.assertIn("U0 DrawEnemySprite", self.render)
+        self.assertIn("DrawEnemySprite(enemyScreenX", self.render)
 
     def test_enemy_kills_award_currency(self) -> None:
         self.assertIn("AwardCoins(1);", self.game)

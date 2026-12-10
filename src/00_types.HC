@@ -9,6 +9,9 @@ class Enemy {
     F64 hp;
     F64 speed;
     F64 slowWait;
+    F64 dashWait;
+    F64 dashTime;
+    I64 kind;
     I64 alive;
 };
 
@@ -36,6 +39,7 @@ class Spark {
     F64 life;
     I64 damage;
     I64 weaponType;
+    I64 pierce;
     I64 alive;
 };
 

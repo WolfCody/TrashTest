@@ -305,28 +305,7 @@ jobs:
           # SDLActivity calls dlsym("SDL_main") in libmain.so on its SDL thread.
           # Check the dynamic symbol table, not only the full static symbol table.
           "$LLVM_NM" --dynamic --defined-only "$NATIVE_LIB" | tee "$RUNNER_TEMP/aiwnios-libmain-dynamic-symbols.txt"
-          grep -Eq '[[:space:]]SDL_main          if grep -q '[[:space:]]GameMain$' "$RUNNER_TEMP/aiwnios-libmain-symbols.txt"; then
-            echo "Generated C GameMain unexpectedly linked into the native HolyC APK." >&2
-            exit 1
-          fi
-          echo "Experimental libmain.so contains Aiwnios but no transpiled GameMain."
-
-      - name: Rename experimental APK
-        run: |
-          mkdir -p artifacts
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/game-aiwnios-experimental.apk
-          test -s artifacts/game-aiwnios-experimental.apk
-          sha256sum artifacts/game-aiwnios-experimental.apk
-
-      - name: Upload experimental Aiwnios APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: game-aiwnios-experimental-apk
-          path: artifacts/game-aiwnios-experimental.apk
-          if-no-files-found: error
-          retention-days: 14
-
- "$RUNNER_TEMP/aiwnios-libmain-dynamic-symbols.txt"
+          grep -Eq '[[:space:]]SDL_main$' "$RUNNER_TEMP/aiwnios-libmain-dynamic-symbols.txt"
           if grep -q '[[:space:]]GameMain$' "$RUNNER_TEMP/aiwnios-libmain-symbols.txt"; then
             echo "Generated C GameMain unexpectedly linked into the native HolyC APK." >&2
             exit 1

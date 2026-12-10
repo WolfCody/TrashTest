@@ -25,6 +25,38 @@ The smoke runs the same app boot file, not a copied approximation. `tests/aiwnio
 
 Aiwnios resolves project functions as it parses them. Internal C-style forward declarations had created empty placeholder functions, so the game and renderer definitions have been reordered by dependency instead. `scripts/holyc_native_order.py` now guards all 61 functions against duplicate definitions, internal prototype stubs and calls before definitions. The CI guard runs in both the HCRT and Android build workflows.
 
+### Android startup diagnostics after the first device crash
+
+The experimental APK from run [48559840509](https://github.com/WolfCody/TrashTest/actions/runs/48559840509)
+was built and passed static/link checks, but the user reported that it crashes on a
+physical POCO F6. CI did not execute that APK on Android. A diagnostics branch now
+logs each boundary separately:
+
+- Java activity creation and T: drive installation/validation;
+- native SDL entry, Android internal-storage path and every required T: drive file;
+- HCRT and game boot-file open;
+- entry into `AiwniosMain`;
+- `PlatformStart`, SDL initialization, window and renderer creation;
+- first rendered frame and clean runtime return.
+
+The required payload is checked before entering Aiwnios: HCRT2, Aiwnios kernel/compiler
+headers, the God vocabulary file, the boot script and all six game sources. Missing
+or empty required files are reported with their exact path instead of being mistaken
+for a successful runtime launch.
+
+To capture the device-side failure from the diagnostic APK, clear Logcat, launch
+the app once, then export the log:
+
+```sh
+adb logcat -c
+# Launch "Trash Survivors (Aiwnios)" on the device, wait for the failure.
+adb logcat -d -v threadtime > aiwnios-crash-log.txt
+```
+
+The useful records contain tags `TrashSurvivors`, `AiwniosAssets`, `SDL`,
+`AndroidRuntime`, `libc` and `DEBUG`. Keep the crash-buffer/tombstone section too;
+it includes the native signal and stack trace when Android kills the process.
+
 ### Remaining device validation
 
 The CI pipeline has **not** installed or launched the experimental APK on a physical Android device. The native HCRT smoke runs on Linux AArch64, and the Android jobs cross-build and package the runtime; neither is equivalent to executing JIT-generated code inside Android's app sandbox.

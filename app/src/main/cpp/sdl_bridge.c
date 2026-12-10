@@ -2,6 +2,11 @@
 
 #include <SDL.h>
 
+#if defined(AIWNIOS_ANDROID_RUNTIME)
+#include <SDL_system.h>
+#include <stdio.h>
+#endif
+
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
@@ -160,11 +165,72 @@ void PlatformAudioTone(int64_t midi_note, int64_t duration_ms,
 static SDL_Window *g_window = NULL;
 static SDL_Renderer *g_renderer = NULL;
 
+#if defined(AIWNIOS_ANDROID_RUNTIME)
+extern int AiwniosMain(int argc, char **argv);
+
+static int RunAiwniosGame(void)
+{
+    const char *internal_storage = SDL_AndroidGetInternalStoragePath();
+    if (internal_storage == NULL || internal_storage[0] == '\0') {
+        SDL_Log("Aiwnios runtime unavailable: Android internal storage path is missing");
+        return 1;
+    }
+
+    char t_drive[1024];
+    char hcrt_path[1200];
+    char boot_path[1200];
+    int written = snprintf(t_drive, sizeof(t_drive), "%s/aiwnios/T", internal_storage);
+    if (written < 0 || (size_t)written >= sizeof(t_drive)) {
+        SDL_Log("Aiwnios T: drive path is too long");
+        return 1;
+    }
+
+    written = snprintf(hcrt_path, sizeof(hcrt_path), "%s/HCRT2.BIN", t_drive);
+    if (written < 0 || (size_t)written >= sizeof(hcrt_path)) {
+        SDL_Log("Aiwnios HCRT path is too long");
+        return 1;
+    }
+    written = snprintf(boot_path, sizeof(boot_path),
+                       "%s/TrashSurvivors/AiwniosGameBoot.HC", t_drive);
+    if (written < 0 || (size_t)written >= sizeof(boot_path)) {
+        SDL_Log("Aiwnios game boot path is too long");
+        return 1;
+    }
+
+    FILE *hcrt = fopen(hcrt_path, "rb");
+    if (hcrt == NULL) {
+        SDL_Log("Aiwnios HCRT2.BIN is missing at %s", hcrt_path);
+        return 1;
+    }
+    fclose(hcrt);
+
+    FILE *boot = fopen(boot_path, "rb");
+    if (boot == NULL) {
+        SDL_Log("Aiwnios game boot file is missing at %s", boot_path);
+        return 1;
+    }
+    fclose(boot);
+
+    char *aiwnios_argv[] = {
+        "aiwnios", "-d", "-c", "-t", t_drive,
+        "T:/TrashSurvivors/AiwniosGameBoot.HC", NULL
+    };
+    SDL_Log("Starting native HolyC game through Aiwnios from %s", t_drive);
+    return AiwniosMain(6, aiwnios_argv);
+}
+#else
 extern int64_t GameMain(int64_t argc, uint8_t **argv);
+#endif
 
 int SDL_main(int argc, char **argv)
 {
+#if defined(AIWNIOS_ANDROID_RUNTIME)
+    (void)argc;
+    (void)argv;
+    return RunAiwniosGame();
+#else
     return (int)GameMain((int64_t)argc, (uint8_t **)argv);
+#endif
 }
 
 void HC_Print(const char *message)

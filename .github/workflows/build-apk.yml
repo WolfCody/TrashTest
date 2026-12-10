@@ -86,6 +86,9 @@ jobs:
       - name: Native Aiwnios source-order guard
         run: python3 scripts/holyc_native_order.py --src src
 
+      - name: Enforce 75% HolyC production SLOC
+        run: python3 scripts/holyc_sloc.py --min-holyc-pct 75
+
       - name: Transpile HolyC to C
         run: python3 scripts/holyc_transpile.py --src src --out app/build/generated/holyc/game.c
 

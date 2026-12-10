@@ -269,6 +269,121 @@ int main(void)
     assert(game.coins == 86);
     assert(game.shopOpen == 0);
 
+    /* Run Director: elite kills feed both the general kill order and the
+     * specialist elite order, while combo streaks update score and rewards. */
+    GameReset();
+    assert(game.contractType == 1);
+    assert(game.contractTarget == 12.0);
+    enemies[0].elite = 1;
+    int coins_before_elite = game.coins;
+    RunRegisterEnemyKill(0);
+    assert(game.eliteKills == 1);
+    assert(game.comboCount == 2);
+    assert(game.bestCombo == 2);
+    assert(game.coins >= coins_before_elite + 4);
+    RunRegisterEnemyKill(1);
+    assert(game.comboCount == 3);
+    assert(game.contractProgress == 2.0);
+
+    /* Orders pay once, show the completion state, then rotate to the next
+     * objective without carrying old progress forward. */
+    GameReset();
+    int64_t order_coins_before = game.coins;
+    RunContractEvent(1, 5);
+    assert(game.contractProgress == 5.0);
+    RunContractEvent(1, 7);
+    assert(game.contractComplete == 1);
+    assert(game.contractProgress == game.contractTarget);
+    assert(game.coins > order_coins_before);
+    RunContractUpdate(5.1);
+    assert(game.contractStage == 2);
+    assert(game.contractType == 2);
+    assert(game.contractProgress == 0.0);
+    assert(game.contractComplete == 0);
+
+    /* Survival orders advance on active simulation time and complete at the
+     * target, independent of enemy kills or pickups. */
+    GameReset();
+    game.contractType = 4;
+    game.contractTarget = 2.0;
+    game.contractProgress = 0.0;
+    RunContractUpdate(1.0);
+    assert(game.contractComplete == 0);
+    RunContractUpdate(1.1);
+    assert(game.contractComplete == 1);
+
+    /* Threat ramps are deterministic and remain clamped to the spawn bounds. */
+    GameReset();
+    game.elapsed = 250.0;
+    assert(RunThreatTier() == 2);
+    assert(RunThreatScale() > 1.0);
+    assert(RunSpawnPeriod() >= 0.20 && RunSpawnPeriod() <= 0.92);
+    assert(RunEliteChance() >= 0.075 && RunEliteChance() <= 0.23);
+
+    /* Threat tiers reward each transition exactly once and feed the
+     * pressure indicator used by the run HUD. */
+    GameReset();
+    game.elapsed = 120.0;
+    int wave_coins = game.coins;
+    RunThreatUpdate();
+    assert(game.pressureTier == 1);
+    assert(game.waveBannerWait > 0.0);
+    assert(game.coins > wave_coins);
+    wave_coins = game.coins;
+    RunThreatUpdate();
+    assert(game.coins == wave_coins);
+    assert(game.pressureTier == 1);
+
+    /* Elite affixes have distinct bounty values and combo multipliers. */
+    game.comboCount = 4;
+    assert(RunComboMultiplier() == 1.0);
+    game.comboCount = 5;
+    assert(RunComboMultiplier() == 1.25);
+    game.comboCount = 20;
+    assert(RunComboMultiplier() == 2.0);
+    assert(RunEliteBounty(0) == 8);
+    assert(RunEliteBounty(1) == 10);
+    assert(RunEliteBounty(2) == 12);
+
+    /* The elite Hexer periodically emits a damaging pulse when the
+     * player approaches; the same event is reflected in the run state. */
+    GameReset();
+    game.spawnWait = 1000.0;
+    game.attackWait = 1000.0;
+    game.audioEnabled = 0;
+    enemies[0].alive = 1;
+    enemies[0].elite = 1;
+    enemies[0].eliteVariant = 2;
+    enemies[0].elitePulseWait = 0.0;
+    enemies[0].x = 80.0;
+    enemies[0].y = 0.0;
+    enemies[0].hp = 1000.0;
+    enemies[0].speed = 0.0;
+    double pulse_hp_before = game.hp;
+    GameUpdate(0.016);
+    assert(game.hp < pulse_hp_before);
+    assert(game.elitePulseCount == 1);
+    assert(game.eliteFlashWait > 0.0);
+    assert(game.damageTaken > 0.0);
+
+    /* Achievement flags are awarded once, and the final score is settled
+     * exactly once with a rank-based run bonus. */
+    GameReset();
+    game.kills = 25;
+    RunCheckAchievements();
+    assert((game.achievementMask & 3) == 3);
+    int achievement_coins = game.coins;
+    RunCheckAchievements();
+    assert(game.coins == achievement_coins);
+    game.runScore = 7200;
+    RunFinalize();
+    assert(game.runFinalized == 1);
+    assert(game.runRank == 3);
+    assert(game.runReward >= 26);
+    int finalized_coins = game.coins;
+    RunFinalize();
+    assert(game.coins == finalized_coins);
+
     puts("Native HolyC gameplay and audio-sequencer smoke test passed.");
     return 0;
 }

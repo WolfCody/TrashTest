@@ -319,3 +319,30 @@ RELRO-overlap failure are ruled out for this exact artifact. This still does not
 prove that the app runs on the device: it does not exercise Android's runtime
 loader, HCRT JIT mappings, the live FFI call path, or the actual device page-size
 configuration.
+
+
+### Device-specific page size: measure it, do not infer it from Android version
+
+Android 15 and later can run with a 16-KiB kernel, but AOSP documents this as an
+available device/OEM configuration rather than something guaranteed by the Android
+version alone. On the affected phone, capture the actual value tomorrow:
+
+```sh
+adb shell getconf PAGE_SIZE
+```
+
+A result of `4096` means the 16-KiB ELF/RELRO path is not the immediate launch
+blocker on that boot. A result of `16384` means the 16-KiB ELF and RELRO checks
+above apply. The APK already passes the corresponding static layout checks, but
+the device page-size value should still be preserved with the crash log.
+
+The complete log capture can also include:
+
+```sh
+adb shell getprop ro.build.version.sdk
+adb shell dumpsys activity exit-info com.wolfcody.trashsurvivors.aiwnios
+```
+
+The first value records the API level; the second may preserve Android's recorded
+process exit reason and status after the crash. Availability/details of exit-info
+depend on the Android release and device build.

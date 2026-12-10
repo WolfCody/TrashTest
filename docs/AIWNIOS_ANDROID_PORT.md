@@ -181,3 +181,80 @@ Aiwnios executable-memory allocators use a supported W^X strategy (preferably du
 RW/RX aliases where available), then add an Android-targeted allocation/execute smoke
 that exercises the real registered imports. Do not treat a successful cross-build or
 Linux HCRT smoke as a substitute for that test.
+
+
+## SDL2/JNI and Android lifecycle audit — 2026-12-10
+
+This is a second, independent investigation track. It does not replace the
+executable-memory investigation above.
+
+### What the repository actually ships
+
+- `scripts/prepare_sdl2.sh` pins SDL to **release-2.32.10**. SDL3 issue reports
+  must not be treated as direct evidence for this SDL2 build.
+- `MainActivity` copies and verifies the Aiwnios T: drive before calling
+  `super.onCreate()`. This is deliberate: the native SDL activity must not start
+  its SDL thread before the HCRT and game files are installed.
+- SDL2's Android activity initializes its JNI bindings before its native application
+  thread calls `SDL_main`. The entrypoint then calls `RunAiwniosGame()`; the
+  `Platform*` bridge is called synchronously by the HolyC game loop on that SDL
+  application thread.
+- The current game bridge does not install an SDL event filter or an event watch.
+  The current SDL2 forum reports involving `GLES_RunCommandQueue` and custom
+  event filters therefore do not identify a matching bug in this repository.
+
+### Concrete lifecycle gap for background/foreground transitions
+
+The current `PlatformPollEvent` translates quit, touch, mouse and resize events,
+but does not expose Android application lifecycle events to HolyC. `GameMain`
+continues calling `GameUpdate` and `GameRender` on every loop iteration unless
+it receives the quit event.
+
+SDL2's Android README explicitly says not to use the renderer after
+`SDL_APP_WILLENTERBACKGROUND`, because the GL context is backed up, and says
+renderer use is available again after `SDL_APP_DIDENTERFOREGROUND` (unless a
+render-device-reset event is received). The game currently has no pause/resume
+state for this transition.
+
+This is a credible candidate for a crash **after the user backgrounds and resumes
+the app**, or during screen-off/Activity transitions. It is not evidence for a
+cold-start crash. The SDL2 Android documentation also recommends SDL-managed
+threads for any worker thread that calls SDL/JNI; the project bridge currently
+calls SDL from the SDL main thread, but a tombstone showing an Aiwnios worker
+thread inside SDL/JNI would require a separate thread-attachment audit.
+
+### Related reports and their relevance
+
+- SDL forum report
+  [Android app stability — February 25–27, 2026](https://discourse.libsdl.org/t/android-app-stability/66406)
+  reports SDL2 Android GLES crashes and renderer/lifecycle instability. One
+  reproduced case was associated with a custom event filter, which this project
+  does not currently install. Treat it as lifecycle context, not as a matching
+  root cause.
+- SDL issue
+  [#14925 — native SDL code on the Activity thread — January 30, 2026](https://github.com/libsdl-org/SDL/issues/14925)
+  describes concurrency hazards when callbacks execute native SDL/user code on
+  the Android Activity thread rather than the main SDL C thread. It targets SDL3;
+  our bridge does not currently register such callbacks, so it is not direct
+  evidence for this SDL2 startup failure.
+- SDL2's
+  [Android README](https://wiki.libsdl.org/SDL2/README-android)
+  documents the background/foreground renderer restriction, Java-VM thread
+  attachment guidance, Logcat and native tombstone/addr2line workflow.
+
+### Logcat interpretation update
+
+- A crash before `AIWNIOS_STAGE=sdl_main_enter` points to library loading,
+  Activity/JNI setup or native entrypoint dispatch.
+- A crash after `runtime_call` and before `platform_start_enter` still points
+  first to Aiwnios bootstrap/HCRT/JIT, not SDL window lifecycle.
+- A crash after `platform_start_ready` but before `first_frame_presented`
+  narrows the problem to the first HolyC frame or platform bridge.
+- A crash after `first_frame_presented` immediately on home/back/screen-off,
+  or after restoring the app, makes the unhandled Android lifecycle events a
+  higher-priority suspect.
+
+Do not make a renderer or thread change based only on these reports. First preserve
+the full Logcat and native tombstone, then add HolyC pause/resume state and the
+smallest necessary platform event mapping only if the observed failure matches
+this lifecycle path.

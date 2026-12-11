@@ -198,7 +198,7 @@ fn inspect_runtime_path(
 
 #[cfg(all(feature = "aiwnios-runtime", target_os = "android"))]
 mod android_bootstrap {
-    use super::{inspect_runtime_path, RuntimePathError};
+    use super::inspect_runtime_path;
     use std::ffi::{CStr, CString};
     use std::fs::File;
     use std::os::raw::{c_char, c_int};
@@ -323,10 +323,6 @@ mod android_bootstrap {
         result
     }
 
-    #[allow(dead_code)]
-    fn _error_code(error: RuntimePathError) -> i32 {
-        error.code()
-    }
 }
 
 #[cfg(test)]

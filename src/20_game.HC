@@ -904,12 +904,15 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
         if (shotCount > 10) shotCount = 10;
         I64 shot = 0;
         F64 spread = 0.12 + (F64)weapons[3].level * 0.035;
+        F64 shardSpeed = 520.0;
+        I64 shardDamage = game.damage + weapons[3].level;
+        if (weapons[3].evolved != 0) {
+            shardSpeed = 650.0;
+            shardDamage += game.damage;
+        }
         while (shot < shotCount) {
             F64 offset = ((F64)shot - (F64)(shotCount - 1) * 0.5) * spread;
-            FireSparkAngle(angle + offset,
-                           weapons[3].evolved != 0 ? 650.0 : 520.0,
-                           game.damage + weapons[3].level +
-                           (weapons[3].evolved != 0 ? game.damage : 0));
+            FireSparkAngle(angle + offset, shardSpeed, shardDamage);
             shot++;
         }
         weapons[3].wait = Clamp(1.95 - (F64)weapons[3].level * 0.18, 0.75, 1.95);

@@ -2,15 +2,7 @@
 
 #include <SDL.h>
 
-#if defined(AIWNIOS_ANDROID_RUNTIME)
-#include <SDL_system.h>
-#include <errno.h>
-#include <stdio.h>
-#include <sys/stat.h>
-#endif
-
 #include <stdint.h>
-#include <string.h>
 
 static SDL_AudioDeviceID g_audio_device = 0;
 extern void trash_audio_render(int16_t *output, size_t sample_count);
@@ -93,133 +85,7 @@ static SDL_Window *g_window = NULL;
 static SDL_Renderer *g_renderer = NULL;
 
 #if defined(AIWNIOS_ANDROID_RUNTIME)
-extern int AiwniosMain(int argc, char **argv);
-
-static int AiwniosCheckPath(const char *path, int expect_directory, int require_nonempty)
-{
-    struct stat info;
-    if (stat(path, &info) != 0) {
-        SDL_Log("AIWNIOS_STAGE=asset_check_failed path=%s errno=%d (%s)",
-                path, errno, strerror(errno));
-        return 0;
-    }
-
-    if (expect_directory ? !S_ISDIR(info.st_mode) : !S_ISREG(info.st_mode)) {
-        SDL_Log("AIWNIOS_STAGE=asset_check_wrong_type path=%s directory=%d mode=%o",
-                path, expect_directory, (unsigned int)info.st_mode);
-        return 0;
-    }
-    if (require_nonempty && info.st_size <= 0) {
-        SDL_Log("AIWNIOS_STAGE=asset_check_empty path=%s size=%lld",
-                path, (long long)info.st_size);
-        return 0;
-    }
-
-    SDL_Log("AIWNIOS_STAGE=asset_check_ok path=%s size=%lld",
-            path, (long long)info.st_size);
-    return 1;
-}
-
-static int RunAiwniosGame(void)
-{
-    SDL_Log("AIWNIOS_STAGE=sdl_main_enter");
-    const char *internal_storage = SDL_AndroidGetInternalStoragePath();
-    if (internal_storage == NULL || internal_storage[0] == '\0') {
-        SDL_Log("Aiwnios runtime unavailable: Android internal storage path is missing");
-        return 1;
-    }
-
-    char t_drive[1024];
-    char hcrt_path[1200];
-    char boot_path[1200];
-    int written = snprintf(t_drive, sizeof(t_drive), "%s/aiwnios/T", internal_storage);
-    if (written < 0 || (size_t)written >= sizeof(t_drive)) {
-        SDL_Log("Aiwnios T: drive path is too long");
-        return 1;
-    }
-
-    written = snprintf(hcrt_path, sizeof(hcrt_path), "%s/HCRT2.BIN", t_drive);
-    if (written < 0 || (size_t)written >= sizeof(hcrt_path)) {
-        SDL_Log("Aiwnios HCRT path is too long");
-        return 1;
-    }
-    written = snprintf(boot_path, sizeof(boot_path),
-                       "%s/TrashSurvivors/AiwniosGameBoot.HC", t_drive);
-    if (written < 0 || (size_t)written >= sizeof(boot_path)) {
-        SDL_Log("Aiwnios game boot path is too long");
-        return 1;
-    }
-
-    SDL_Log("AIWNIOS_STAGE=storage_path path=%s", internal_storage);
-    SDL_Log("AIWNIOS_STAGE=t_drive path=%s", t_drive);
-
-    struct AiwniosRequiredPath {
-        const char *relative_path;
-        int directory;
-        int nonempty;
-    };
-    static const struct AiwniosRequiredPath required_paths[] = {
-        {"HCRT2.BIN", 0, 1},
-        {"HCRT2.DBG.Z", 0, 1},
-        {"Headers.HH", 0, 0},
-        {"Src", 1, 0},
-        {"Src/Headers.HH", 0, 0},
-        {"Src/KernelA.HH", 0, 1},
-        {"Src/CompilerA.HH", 0, 1},
-        {"God", 1, 0},
-        {"God/Vocab.DD", 0, 1},
-        {"TrashSurvivors/AiwniosGameBoot.HC", 0, 1},
-        {"TrashSurvivors/src/00_types.HC", 0, 1},
-        {"TrashSurvivors/src/01_platform.HC", 0, 1},
-        {"TrashSurvivors/src/10_primitives.HC", 0, 1},
-        {"TrashSurvivors/src/15_run_director.HC", 0, 1},
-        {"TrashSurvivors/src/20_game.HC", 0, 1},
-        {"TrashSurvivors/src/30_render.HC", 0, 1},
-        {"TrashSurvivors/src/99_entry.HC", 0, 1}
-    };
-    for (size_t i = 0; i < sizeof(required_paths) / sizeof(required_paths[0]); ++i) {
-        char path[1400];
-        written = snprintf(path, sizeof(path), "%s/%s",
-                           t_drive, required_paths[i].relative_path);
-        if (written < 0 || (size_t)written >= sizeof(path)) {
-            SDL_Log("AIWNIOS_STAGE=asset_check_path_overflow relative=%s",
-                    required_paths[i].relative_path);
-            return 2;
-        }
-        if (!AiwniosCheckPath(path, required_paths[i].directory,
-                              required_paths[i].nonempty)) {
-            SDL_Log("AIWNIOS_STAGE=asset_validation_failed");
-            return 3;
-        }
-    }
-
-    FILE *hcrt = fopen(hcrt_path, "rb");
-    if (hcrt == NULL) {
-        SDL_Log("AIWNIOS_STAGE=hcrt_open_failed path=%s errno=%d (%s)",
-                hcrt_path, errno, strerror(errno));
-        return 4;
-    }
-    fclose(hcrt);
-    SDL_Log("AIWNIOS_STAGE=hcrt_open_ok");
-
-    FILE *boot = fopen(boot_path, "rb");
-    if (boot == NULL) {
-        SDL_Log("AIWNIOS_STAGE=boot_open_failed path=%s errno=%d (%s)",
-                boot_path, errno, strerror(errno));
-        return 5;
-    }
-    fclose(boot);
-    SDL_Log("AIWNIOS_STAGE=boot_open_ok");
-
-    char *aiwnios_argv[] = {
-        "aiwnios", "-d", "-c", "-t", t_drive,
-        "T:/TrashSurvivors/AiwniosGameBoot.HC", NULL
-    };
-    SDL_Log("AIWNIOS_STAGE=runtime_call argc=6 drive=%s", t_drive);
-    int result = AiwniosMain(6, aiwnios_argv);
-    SDL_Log("AIWNIOS_STAGE=runtime_return exit_code=%d", result);
-    return result;
-}
+extern int trash_run_aiwnios_game(void);
 #else
 extern int64_t GameMain(int64_t argc, uint8_t **argv);
 #endif
@@ -229,7 +95,7 @@ int SDL_main(int argc, char **argv)
 #if defined(AIWNIOS_ANDROID_RUNTIME)
     SDL_Log("AIWNIOS_STAGE=sdl_main_dispatch argc=%d", argc);
     (void)argv;
-    return RunAiwniosGame();
+    return trash_run_aiwnios_game();
 #else
     return (int)GameMain((int64_t)argc, (uint8_t **)argv);
 #endif

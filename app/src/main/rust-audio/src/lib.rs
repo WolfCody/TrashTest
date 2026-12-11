@@ -158,3 +158,216 @@ mod tests {
         assert!(samples.iter().all(|sample| *sample == 0));
     }
 }
+
+
+#[derive(Debug, PartialEq, Eq)]
+enum RuntimePathError {
+    Missing,
+    WrongType,
+    Empty,
+}
+
+impl RuntimePathError {
+    fn code(&self) -> i32 {
+        match self {
+            Self::Missing => 1,
+            Self::WrongType => 2,
+            Self::Empty => 3,
+        }
+    }
+}
+
+fn inspect_runtime_path(
+    path: &std::path::Path,
+    expect_directory: bool,
+    require_nonempty: bool,
+) -> Result<u64, RuntimePathError> {
+    let metadata = std::fs::metadata(path).map_err(|_| RuntimePathError::Missing)?;
+    if expect_directory {
+        if !metadata.is_dir() {
+            return Err(RuntimePathError::WrongType);
+        }
+    } else if !metadata.is_file() {
+        return Err(RuntimePathError::WrongType);
+    }
+    if require_nonempty && metadata.len() == 0 {
+        return Err(RuntimePathError::Empty);
+    }
+    Ok(metadata.len())
+}
+
+#[cfg(all(feature = "aiwnios-runtime", target_os = "android"))]
+mod android_bootstrap {
+    use super::{inspect_runtime_path, RuntimePathError};
+    use std::ffi::{CStr, CString};
+    use std::fs::File;
+    use std::os::raw::{c_char, c_int};
+    use std::path::PathBuf;
+
+    extern "C" {
+        fn SDL_AndroidGetInternalStoragePath() -> *const c_char;
+        fn AiwniosMain(argc: c_int, argv: *mut *mut c_char) -> c_int;
+        fn SDL_Log(format: *const c_char, ...);
+    }
+
+    fn log(message: &str) {
+        let Ok(message) = CString::new(message) else {
+            return;
+        };
+        unsafe {
+            SDL_Log(b"%s\0".as_ptr() as *const c_char, message.as_ptr());
+        }
+    }
+
+    fn required_paths() -> [(&'static str, bool, bool); 17] {
+        [
+            ("HCRT2.BIN", false, true),
+            ("HCRT2.DBG.Z", false, true),
+            ("Headers.HH", false, false),
+            ("Src", true, false),
+            ("Src/Headers.HH", false, false),
+            ("Src/KernelA.HH", false, true),
+            ("Src/CompilerA.HH", false, true),
+            ("God", true, false),
+            ("God/Vocab.DD", false, true),
+            ("TrashSurvivors/AiwniosGameBoot.HC", false, true),
+            ("TrashSurvivors/src/00_types.HC", false, true),
+            ("TrashSurvivors/src/01_platform.HC", false, true),
+            ("TrashSurvivors/src/10_primitives.HC", false, true),
+            ("TrashSurvivors/src/15_run_director.HC", false, true),
+            ("TrashSurvivors/src/20_game.HC", false, true),
+            ("TrashSurvivors/src/30_render.HC", false, true),
+            ("TrashSurvivors/src/99_entry.HC", false, true),
+        ]
+    }
+
+    #[no_mangle]
+    pub extern "C" fn trash_run_aiwnios_game() -> c_int {
+        log("AIWNIOS_STAGE=sdl_main_enter");
+        let storage_ptr = unsafe { SDL_AndroidGetInternalStoragePath() };
+        if storage_ptr.is_null() {
+            log("Aiwnios runtime unavailable: Android internal storage path is missing");
+            return 1;
+        }
+
+        let storage = unsafe { CStr::from_ptr(storage_ptr) }.to_string_lossy();
+        if storage.is_empty() {
+            log("Aiwnios runtime unavailable: Android internal storage path is empty");
+            return 1;
+        }
+
+        let t_drive = PathBuf::from(storage.as_ref()).join("aiwnios").join("T");
+        let hcrt_path = t_drive.join("HCRT2.BIN");
+        let boot_path = t_drive.join("TrashSurvivors").join("AiwniosGameBoot.HC");
+        log(&format!("AIWNIOS_STAGE=storage_path path={storage}"));
+        log(&format!("AIWNIOS_STAGE=t_drive path={}", t_drive.display()));
+
+        for (relative_path, directory, nonempty) in required_paths() {
+            let path = t_drive.join(relative_path);
+            match inspect_runtime_path(&path, directory, nonempty) {
+                Ok(size) => log(&format!(
+                    "AIWNIOS_STAGE=asset_check_ok path={} size={size}",
+                    path.display()
+                )),
+                Err(error) => {
+                    log(&format!(
+                        "AIWNIOS_STAGE=asset_check_failed path={} code={}",
+                        path.display(),
+                        error.code()
+                    ));
+                    log("AIWNIOS_STAGE=asset_validation_failed");
+                    return 3;
+                }
+            }
+        }
+
+        if File::open(&hcrt_path).is_err() {
+            log(&format!(
+                "AIWNIOS_STAGE=hcrt_open_failed path={}",
+                hcrt_path.display()
+            ));
+            return 4;
+        }
+        log("AIWNIOS_STAGE=hcrt_open_ok");
+
+        if File::open(&boot_path).is_err() {
+            log(&format!(
+                "AIWNIOS_STAGE=boot_open_failed path={}",
+                boot_path.display()
+            ));
+            return 5;
+        }
+        log("AIWNIOS_STAGE=boot_open_ok");
+
+        let Ok(drive_arg) = CString::new(t_drive.to_string_lossy().as_bytes()) else {
+            log("Aiwnios T: drive path contains an invalid NUL byte");
+            return 1;
+        };
+        let mut arguments = vec![
+            CString::new("aiwnios").unwrap(),
+            CString::new("-d").unwrap(),
+            CString::new("-c").unwrap(),
+            CString::new("-t").unwrap(),
+            drive_arg,
+            CString::new("T:/TrashSurvivors/AiwniosGameBoot.HC").unwrap(),
+        ];
+        let mut argv: Vec<*mut c_char> = arguments
+            .iter_mut()
+            .map(|argument| argument.as_ptr() as *mut c_char)
+            .collect();
+        argv.push(std::ptr::null_mut());
+
+        log(&format!("AIWNIOS_STAGE=runtime_call argc=6 drive={}", t_drive.display()));
+        let result = unsafe { AiwniosMain(6, argv.as_mut_ptr()) };
+        log(&format!("AIWNIOS_STAGE=runtime_return exit_code={result}"));
+        result
+    }
+
+    #[allow(dead_code)]
+    fn _error_code(error: RuntimePathError) -> i32 {
+        error.code()
+    }
+}
+
+#[cfg(test)]
+mod runtime_path_tests {
+    use super::{inspect_runtime_path, RuntimePathError};
+    use std::fs;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static NEXT_DIRECTORY: AtomicUsize = AtomicUsize::new(0);
+
+    #[test]
+    fn aiwnios_runtime_paths_require_the_expected_type_and_content() {
+        let root = std::env::temp_dir().join(format!(
+            "trash-aiwnios-path-check-{}-{}",
+            std::process::id(),
+            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
+        ));
+        let directory = root.join("directory");
+        fs::create_dir_all(&directory).unwrap();
+
+        let empty_file = root.join("empty.bin");
+        fs::write(&empty_file, []).unwrap();
+
+        let data_file = root.join("runtime.bin");
+        fs::write(&data_file, b"HCRT runtime").unwrap();
+
+        assert_eq!(inspect_runtime_path(&directory, true, false), Ok(0));
+        assert_eq!(inspect_runtime_path(&data_file, false, true), Ok(12));
+        assert_eq!(
+            inspect_runtime_path(&empty_file, false, true),
+            Err(RuntimePathError::Empty)
+        );
+        assert_eq!(
+            inspect_runtime_path(&data_file, true, false),
+            Err(RuntimePathError::WrongType)
+        );
+        assert_eq!(
+            inspect_runtime_path(&root.join("missing.bin"), false, false),
+            Err(RuntimePathError::Missing)
+        );
+
+        fs::remove_dir_all(root).unwrap();
+    }
+}

@@ -197,9 +197,20 @@ fn inspect_runtime_path(
     Ok(metadata.len())
 }
 
+const AIWNIOS_GAME_SOURCE_PATHS: [&str; 8] = [
+    "TrashSurvivors/src/00_types.HC",
+    "TrashSurvivors/src/01_platform.HC",
+    "TrashSurvivors/src/10_primitives.HC",
+    "TrashSurvivors/src/15_run_director.HC",
+    "TrashSurvivors/src/20_game.HC",
+    "TrashSurvivors/src/30_render.HC",
+    "TrashSurvivors/src/90_launcher.HC",
+    "TrashSurvivors/src/99_entry.HC",
+];
+
 #[cfg(all(feature = "aiwnios-runtime", target_os = "android"))]
 mod android_bootstrap {
-    use super::inspect_runtime_path;
+    use super::{inspect_runtime_path, AIWNIOS_GAME_SOURCE_PATHS};
     use std::ffi::{CStr, CString};
     use std::fs::File;
     use std::os::raw::{c_char, c_int};
@@ -220,7 +231,7 @@ mod android_bootstrap {
         }
     }
 
-    fn required_paths() -> [(&'static str, bool, bool); 17] {
+    fn required_paths() -> impl Iterator<Item = (&'static str, bool, bool)> {
         [
             ("HCRT2.BIN", false, true),
             ("HCRT2.DBG.Z", false, true),
@@ -232,14 +243,11 @@ mod android_bootstrap {
             ("God", true, false),
             ("God/Vocab.DD", false, true),
             ("TrashSurvivors/AiwniosGameBoot.HC", false, true),
-            ("TrashSurvivors/src/00_types.HC", false, true),
-            ("TrashSurvivors/src/01_platform.HC", false, true),
-            ("TrashSurvivors/src/10_primitives.HC", false, true),
-            ("TrashSurvivors/src/15_run_director.HC", false, true),
-            ("TrashSurvivors/src/20_game.HC", false, true),
-            ("TrashSurvivors/src/30_render.HC", false, true),
-            ("TrashSurvivors/src/99_entry.HC", false, true),
         ]
+        .into_iter()
+        .chain(
+            AIWNIOS_GAME_SOURCE_PATHS.iter().copied().map(|path| (path, false, true)),
+        )
     }
 
     #[no_mangle]
@@ -328,7 +336,35 @@ mod android_bootstrap {
 
 #[cfg(test)]
 mod runtime_path_tests {
-    use super::{inspect_runtime_path, RuntimePathError};
+    #[test]
+    fn android_asset_manifest_covers_every_holyc_boot_include() {
+        let boot = include_str!("../../../../../runtime/AiwniosGameBoot.HC");
+        let included: Vec<&str> = boot
+            .lines()
+            .filter_map(|line| {
+                line.trim()
+                    .strip_prefix("#include \"T:/")
+                    .and_then(|path| path.strip_suffix('"'))
+                    .filter(|path| path.starts_with("TrashSurvivors/src/"))
+            })
+            .collect();
+
+        assert_eq!(included.len(), AIWNIOS_GAME_SOURCE_PATHS.len());
+        for source in &included {
+            assert!(
+                AIWNIOS_GAME_SOURCE_PATHS.contains(source),
+                "HolyC boot source is not in the Android asset manifest: {source}"
+            );
+        }
+        for source in AIWNIOS_GAME_SOURCE_PATHS {
+            assert!(
+                included.contains(&source),
+                "Android asset manifest contains a source not loaded by the boot file: {source}"
+            );
+        }
+    }
+
+    use super::{inspect_runtime_path, RuntimePathError, AIWNIOS_GAME_SOURCE_PATHS};
     use std::fs;
     use std::sync::atomic::{AtomicUsize, Ordering};
 

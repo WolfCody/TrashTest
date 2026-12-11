@@ -66,7 +66,7 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 `.github/workflows/build-apk.yml` runs on pushes to main, pull requests targeting main and manual dispatch. It runs transpiler/gameplay unit tests, lints the HolyC tree, transpiles the source, compiles and executes a native host smoke test against the generated game code, builds `:app:assembleDebug`, and uploads `artifacts/game.apk` as the `game-apk` workflow artifact.
 
-## HolyC 75% target and Rust platform boundary
+## HolyC 90% target and Rust platform boundary
 
 HolyC remains the sole source of gameplay rules. The enforced metric is based on
 comment/literal-stripped production SLOC:
@@ -78,7 +78,7 @@ N = all first-party non-HolyC gameplay/runtime source under app/src/main
 HolyC gameplay/runtime share = 100 * H / (H + N)
 ```
 
-CI enforces `python3 scripts/holyc_sloc.py --min-holyc-pct 75`. Rust gameplay
+CI enforces `python3 scripts/holyc_sloc.py --min-holyc-pct 90`. Rust gameplay
 code is counted as non-HolyC automatically; only the exact Rust audio DSP file
 is allowlisted as platform glue. The platform allowlist is intentionally
 restricted to SDL/Android lifecycle and device I/O, Aiwnios ABI marshalling,
@@ -87,7 +87,7 @@ gameplay rules.
 
 The script separately reports the **whole-app HolyC share**, which also
 includes platform glue. This avoids pretending that SDL/Android entry points
-are HolyC while keeping the 75% target strict for all game/runtime logic.
+are HolyC while keeping the 90% target strict for all game/runtime logic.
 The current measured values are printed by the script and CI; this README does
 not repeat stale SLOC snapshots.
 

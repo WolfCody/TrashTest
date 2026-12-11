@@ -374,3 +374,39 @@ script calls registered `Platform*` C imports and validates arguments, F64
 round-trips, pointer writes, one present frame and shutdown. This should be added
 as a dedicated bridge test before treating the Android FFI path as fully covered.
 It is not a reason to rewrite the ABI speculatively or to alter gameplay HolyC.
+
+## Android ARM64 dual-map W^X port — 2026-12-11
+
+The earlier Android patch protected only MIR's default allocator. The pinned Aiwnios
+revision also allocates HolyC code-heap pages in `c/mem.c`, so the previous
+`RW -> RX` MIR check did not cover the memory used for Aiwnios' own JIT output.
+
+The Android embedded-runtime patch now opts into the existing dual-code-map
+abstraction for both Aiwnios and MIR:
+
+- `c/platform/mem_bsd_wx.inc` creates one memfd-backed object and maps it twice:
+  a writable `PROT_READ | PROT_WRITE` alias and an executable
+  `PROT_READ | PROT_EXEC` alias. `MFD_EXEC` is requested where supported, with a
+  compatibility retry for kernels that reject that flag.
+- `c/mem.c` stores and updates HolyC code-heap metadata through the RW alias,
+  publishes generated function addresses through the RX alias, and keeps normal
+  data-heap mappings non-executable. The AArch64 runtime's intentional code-page
+  lifetime is retained; this change does not unmap code that the HolyC symbol table
+  may still reference.
+- MIR's Android allocator now uses the same registered pair mapping. The compiler
+  writes through `MemGetWritePtr()`, the runtime publishes RX addresses through
+  `MemGetExecPtr()`, and the I-cache is flushed before execution. The previous
+  anonymous RWX / single-address `mprotect` route is no longer selected for the
+  embedded Android build.
+- `scripts/aiwnios_android_wx_smoke.c` creates both aliases, checks their
+  `/proc/self/maps` permissions, writes a small native function through RW, and
+  executes it through RX. It runs on both x86-64 and AArch64 CI runners.
+- `scripts/verify_aiwnios_android_wx.py` checks the patched upstream source so
+  neither JIT allocator silently falls back to the previous Android RWX path.
+
+This is a source-level portability and hardening fix, not proof of the physical
+device's crash cause. CI can compile the Android ARM64 runtime and exercise the
+host kernel's dual-map mechanism, but it does not run the APK inside the phone's
+Android app sandbox. A device tombstone is still required to confirm whether the
+previous RWX mapping was the observed failure. Existing game HolyC sources under
+`src/` and `runtime/` are not modified by this port.

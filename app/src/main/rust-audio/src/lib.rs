@@ -348,7 +348,7 @@ mod runtime_path_tests {
         fs::create_dir_all(&directory).unwrap();
 
         let empty_file = root.join("empty.bin");
-        fs::write(&empty_file, []).unwrap();
+        fs::write(&empty_file, b"").unwrap();
 
         let data_file = root.join("runtime.bin");
         fs::write(&data_file, b"HCRT runtime").unwrap();

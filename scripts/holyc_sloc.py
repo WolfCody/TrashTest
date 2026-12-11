@@ -174,8 +174,8 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument(
         "--min-holyc-pct",
         type=float,
-        default=75.0,
-        help="minimum required HolyC gameplay/runtime percentage (default: 75)",
+        default=90.0,
+        help="minimum required HolyC gameplay/runtime percentage (default: 90)",
     )
     args = parser.parse_args(argv)
 

@@ -15,6 +15,9 @@ on:
       - "app/src/main/rust-audio/**"
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
+      - "scripts/apply_aiwnios_android_wx.py"
+      - "scripts/verify_aiwnios_android_wx.py"
+      - "scripts/aiwnios_android_wx_smoke.c"
       - "scripts/holyc_native_order.py"
       - "scripts/holyc_sloc.py"
       - "scripts/test_holyc_sloc.py"
@@ -35,6 +38,9 @@ on:
       - "app/src/main/rust-audio/**"
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
+      - "scripts/apply_aiwnios_android_wx.py"
+      - "scripts/verify_aiwnios_android_wx.py"
+      - "scripts/aiwnios_android_wx_smoke.c"
       - "toolchain/aiwnios-android-bionic.patch"
   workflow_dispatch:
 

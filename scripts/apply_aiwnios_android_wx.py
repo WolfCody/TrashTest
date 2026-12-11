@@ -159,6 +159,17 @@ static int AiwnAndroidMapCodeAliases(size_t len, void **rw_out, void **rx_out) {
         "#  if AIWN_CAP_DUAL_CODE_MAP\n#    include \"platform/mem_bsd_wx.inc\"\n#  endif",
     )
     replace_all(mem, "#if AIWN_OS_BSD_WX", "#if AIWN_CAP_DUAL_CODE_MAP", 7)
+    replace_all(
+        mem,
+        """#if AIWN_CAP_DUAL_CODE_MAP
+    ret = ((CMemBlk *)ret)->rw;
+#endif""",
+        """#if AIWN_CAP_DUAL_CODE_MAP
+    if (ret)
+      ret = ((CMemBlk *)ret)->rw;
+#endif""",
+        2,
+    )
     replace_once(
         mem,
         """#      else

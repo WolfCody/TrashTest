@@ -200,9 +200,10 @@ executable-memory investigation above.
 
 - `scripts/prepare_sdl2.sh` pins SDL to **release-2.32.10**. SDL3 issue reports
   must not be treated as direct evidence for this SDL2 build.
-- `MainActivity` copies and verifies the Aiwnios T: drive before calling
-  `super.onCreate()`. This is deliberate: the native SDL activity must not start
-  its SDL thread before the HCRT and game files are installed.
+- `AiwniosBootstrapActivity` installs and verifies the Aiwnios T: drive before
+  it launches `MainActivity`. The SDL Activity class is not loaded until the
+  installer has succeeded; a failed install stays on a diagnostic screen rather
+  than starting SDL with an incomplete T: drive.
 - SDL2's Android activity initializes its JNI bindings before its native application
   thread calls `SDL_main`. The entrypoint then calls `RunAiwniosGame()`; the
   `Platform*` bridge is called synchronously by the HolyC game loop on that SDL

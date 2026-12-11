@@ -51,9 +51,14 @@ class HolyCSlocTests(unittest.TestCase):
             game_c = root / "app/src/main/cpp/game_rules.c"
             game_c.write_text("void SpawnEnemy(void) {}\n", encoding="utf-8")
 
+            game_rust = root / "app/src/main/rust/game_rules.rs"
+            game_rust.parent.mkdir(parents=True)
+            game_rust.write_text("pub fn spawn_enemy() {}\n", encoding="utf-8")
+
             sources = production_sources(root)
             self.assertIn(bridge, sources["Platform boundary (excluded)"])
             self.assertIn(game_c, sources["Non-HolyC gameplay/runtime"])
+            self.assertIn(game_rust, sources["Non-HolyC gameplay/runtime"])
 
     def test_current_gameplay_runtime_meets_the_75_percent_target(self):
         root = Path(__file__).resolve().parents[1]

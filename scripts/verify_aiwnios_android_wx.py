@@ -19,6 +19,7 @@ def main() -> None:
     mem_header = (root / "c/aiwn_mem.h").read_text(encoding="utf-8")
     code_ptr = (root / "c/aiwn_code_ptr.h").read_text(encoding="utf-8")
     mem = (root / "c/mem.c").read_text(encoding="utf-8")
+    c_cmake = (root / "c/CMakeLists.txt").read_text(encoding="utf-8")
     wx_inc = (root / "c/platform/mem_bsd_wx.inc").read_text(encoding="utf-8")
     mir = (root / "vendor/mir/mir-code-alloc-default.c").read_text(encoding="utf-8")
 
@@ -58,6 +59,10 @@ def main() -> None:
     require("AddMemPair(rw, rx" in wx_inc,
             "RW/RX aliases are not registered with pointer translation")
 
+    require(
+        "target_compile_definitions(backend_c PRIVATE AIWN_EMBEDDED_RUNTIME=1)" in c_cmake,
+        "the separate MIR target does not receive the Android W^X compile flag",
+    )
     require(
         "defined(__ANDROID__) && defined(AIWN_EMBEDDED_RUNTIME)" in mir and
         "AiwnMapCodePair (len, &rw)" in mir,

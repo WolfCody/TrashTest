@@ -93,7 +93,7 @@ if(AIWNIOS_ANDROID_RUNTIME)
     target_compile_definitions(main PRIVATE AIWNIOS_ANDROID_RUNTIME=1)
 endif()
 target_compile_options(main PRIVATE -Wall -Wextra -Werror=return-type)
-target_link_libraries(main PRIVATE SDL2 SDL2main android log m dl aiwnios trash_audio)
+target_link_libraries(main PRIVATE SDL2 SDL2main aiwnios trash_audio android log m dl)
 
 # Aiwnios' MIR backend is C++, while the game and SDL bridge are C. CMake
 # would otherwise select clang (the C linker driver) for this mixed static

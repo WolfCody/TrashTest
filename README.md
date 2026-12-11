@@ -34,14 +34,14 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 - `src/**/*.HC`: all game state, simulation, movement, spawning, enemy/boss/elite AI, collision math, weapon and passive effects, merchant/chest economy, Run Director threat tiers, contracts, combo scoring, achievements, run ranking, input interpretation, original music sequencing, event-to-sound mapping, Jack/boss/effect drawing and in-game UI.
 - `scripts/holyc_transpile.py`: build-time source transformation only. It maps the documented subset (`U0`, `I64`, `F64`, `U8`, named class blocks, implicit standalone string output and bare zero-argument calls) to C equivalents. It is not a full TempleOS HolyC compiler.
 - `scripts/holyc_lint.py`: rejects accidental C-style type spellings, C headers, `struct` and `void main()` in the HolyC game source.
-- `app/src/main/cpp/sdl_bridge.c`: minimal SDL2/Android host adapter for window/device lifecycle, primitive drawing calls, touch/mouse event conversion and native entry points. It contains no game rules, music sequence or audio DSP.
-- `app/src/main/rust-audio/`: Rust `staticlib` for the allocation-free 32-voice audio DSP/mixer. HolyC still schedules every note and sound event; SDL C still owns the Android audio-device lifecycle and locks the callback.
+- `app/src/main/cpp/sdl_bridge.c`: minimal SDL2 host adapter for window/device lifecycle, primitive drawing calls, touch/mouse event conversion and the SDL entrypoint. It contains no game rules, music sequence, audio DSP or T-drive validation logic.
+- `app/src/main/rust-audio/`: Rust `staticlib` for the allocation-free 32-voice audio DSP/mixer and the feature-gated Aiwnios Android bootstrap. HolyC still schedules every note and sound event; Rust validates the staged T-drive and launches Aiwnios only in the experimental runtime build; SDL C owns the Android audio-device lifecycle and callback lock.
 - `app/src/main/java/.../MainActivity.java` and `AiwniosAssetInstaller.java`: Android activity bootstrap and the platform-required T: asset copy/atomic install/verification; they do not implement gameplay rules.
 - `sdl2/` compiles the Java Android support classes distributed by SDL2 itself.
 
 **The default Android build still uses the compatibility transpilation path.** It transpiles the supported HolyC subset to C and links that output with the C/SDL2 platform adapter. Separately, the opt-in Aiwnios build executes the same game sources through the native HolyC runtime and omits the generated game C translation unit. CI has verified native ARM64 HCRT execution of the real `AiwniosGameBoot.HC`, including a rendered frame and clean shutdown, and has built the corresponding experimental Android APK. Physical-device validation of JIT memory permissions, SDL lifecycle, touch input and audio is still outstanding; the default build is therefore intentionally unchanged.
 
-The C and Java files remain platform/FFI boundaries: SDL window and device I/O, Aiwnios symbol marshalling, and Android T-drive installation. Game rules, enemy/boss AI, weapons, progression, drawing commands, and music/sound sequencing remain in HolyC.
+The C and Java files remain narrow platform/FFI boundaries: SDL window and device I/O, Aiwnios symbol marshalling, Android activity and T-drive installation. Runtime asset validation and native Aiwnios launch are handled by the Rust platform crate in the experimental build. Game rules, enemy/boss AI, weapons, progression, drawing commands, and music/sound sequencing remain in HolyC.
 
 ## Build locally
 

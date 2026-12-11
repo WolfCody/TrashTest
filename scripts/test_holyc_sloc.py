@@ -60,12 +60,12 @@ class HolyCSlocTests(unittest.TestCase):
             self.assertIn(game_c, sources["Non-HolyC gameplay/runtime"])
             self.assertIn(game_rust, sources["Non-HolyC gameplay/runtime"])
 
-    def test_current_gameplay_runtime_meets_the_75_percent_target(self):
+    def test_current_gameplay_runtime_meets_the_90_percent_target(self):
         root = Path(__file__).resolve().parents[1]
         counts, _files = measure(root)
         total = counts["HolyC"] + counts["Non-HolyC gameplay/runtime"]
         self.assertGreater(total, 0)
-        self.assertGreaterEqual(100.0 * counts["HolyC"] / total, 75.0)
+        self.assertGreaterEqual(100.0 * counts["HolyC"] / total, 90.0)
 
 
 if __name__ == "__main__":

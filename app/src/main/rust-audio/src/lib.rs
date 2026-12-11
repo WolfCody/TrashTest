@@ -246,10 +246,7 @@ mod android_bootstrap {
         ]
         .into_iter()
         .chain(
-            AIWNIOS_GAME_SOURCE_PATHS
-                .iter()
-                .copied()
-                .map(|path| (path, false, true)),
+            AIWNIOS_GAME_SOURCE_PATHS.iter().copied().map(|path| (path, false, true)),
         )
     }
 

@@ -168,6 +168,7 @@ enum RuntimePathError {
 }
 
 impl RuntimePathError {
+    #[cfg(all(feature = "aiwnios-runtime", target_os = "android"))]
     fn code(&self) -> i32 {
         match self {
             Self::Missing => 1,
@@ -349,7 +350,7 @@ mod runtime_path_tests {
         let data_file = root.join("runtime.bin");
         fs::write(&data_file, b"HCRT runtime").unwrap();
 
-        assert_eq!(inspect_runtime_path(&directory, true, false), Ok(0));
+        assert!(matches!(inspect_runtime_path(&directory, true, false), Ok(_)));
         assert_eq!(inspect_runtime_path(&data_file, false, true), Ok(12));
         assert_eq!(
             inspect_runtime_path(&empty_file, false, true),

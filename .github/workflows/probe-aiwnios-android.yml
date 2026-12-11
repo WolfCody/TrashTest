@@ -125,6 +125,14 @@ jobs:
       - name: Apply guarded embeddable-runtime source changes
         run: |
           python3 "$GITHUB_WORKSPACE/scripts/apply_aiwnios_android_embed.py" "$RUNNER_TEMP/Aiwnios"
+          python3 "$GITHUB_WORKSPACE/scripts/apply_aiwnios_android_wx.py" "$RUNNER_TEMP/Aiwnios"
+
+      - name: Verify Aiwnios and MIR dual-map W^X implementation
+        run: |
+          python3 scripts/verify_aiwnios_android_wx.py "$RUNNER_TEMP/Aiwnios"
+          cc -std=c11 -O2 -Wall -Wextra -Werror=return-type \
+            scripts/aiwnios_android_wx_smoke.c -o "$RUNNER_TEMP/aiwnios-android-wx-smoke"
+          "$RUNNER_TEMP/aiwnios-android-wx-smoke"
 
       - name: Build Aiwnios as an Android ARM64 static runtime core
         run: |

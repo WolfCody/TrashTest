@@ -89,6 +89,7 @@ endif ()
 #  include <errno.h>
 #  include <sys/syscall.h>
 #  include <android/log.h>
+#  include <string.h>
 #  define AIWN_ANDROID_WX_LOG(stage, err) \
     __android_log_print(ANDROID_LOG_ERROR, "AiwniosW^X", \
                         "%s errno=%d (%s)", stage, err, strerror(err))

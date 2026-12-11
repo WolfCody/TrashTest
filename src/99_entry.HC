@@ -1,11 +1,14 @@
 
-
 U0 GameShutdown() {
     game.joyActive = 0;
 }
 
 I64 GameMain(I64 argc, U8 **argv) {
     if (PlatformStart() == 0) return 1;
+    if (LauncherWaitForStart() == 0) {
+        PlatformShutdown();
+        return 0;
+    }
     GameInit();
 
     I64 running = 1;

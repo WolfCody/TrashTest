@@ -116,6 +116,7 @@ final class AiwniosAssetInstaller {
         requireFile(new File(root, "TrashSurvivors/src/15_run_director.HC"), true);
         requireFile(new File(root, "TrashSurvivors/src/20_game.HC"), true);
         requireFile(new File(root, "TrashSurvivors/src/30_render.HC"), true);
+        requireFile(new File(root, "TrashSurvivors/src/90_launcher.HC"), true);
         requireFile(new File(root, "TrashSurvivors/src/99_entry.HC"), true);
     }
 

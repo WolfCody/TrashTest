@@ -178,7 +178,7 @@ static int AiwnAndroidMapCodeAliases(size_t len, void **rw_out, void **rx_out) {
     replace_all(
         mem,
         "ret = ((CMemBlk *)ret)->rw;",
-        "if (ret)\\n      ret = ((CMemBlk *)ret)->rw;",
+        "if (ret)\n      ret = ((CMemBlk *)ret)->rw;",
         2,
     )
     replace_once(

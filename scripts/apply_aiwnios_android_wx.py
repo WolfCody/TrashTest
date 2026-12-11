@@ -199,7 +199,12 @@ static int AiwnAndroidMapCodeAliases(size_t len, void **rw_out, void **rx_out) {
         mir,
         "#if defined(__OpenBSD__) || defined(__NetBSD__)",
         "#if defined(__OpenBSD__) || defined(__NetBSD__) || (defined(__ANDROID__) && defined(AIWN_EMBEDDED_RUNTIME))",
-        3,
+        2,
+    )
+    replace_once(
+        mir,
+        "#elif defined(__OpenBSD__) || defined(__NetBSD__)",
+        "#elif defined(__OpenBSD__) || defined(__NetBSD__) || (defined(__ANDROID__) && defined(AIWN_EMBEDDED_RUNTIME))",
     )
     replace_once(
         mir,

@@ -79,7 +79,7 @@ N = comment/literal-stripped SLOC in first-party gameplay/runtime code
 HolyC share = 100 * H / (H + N)
 ```
 
-The gate is `python3 scripts/holyc_sloc.py --min-holyc-pct 75`. It runs in the
+The gate is `python3 scripts/holyc_sloc.py --min-holyc-pct 90`. It runs in the
 APK and ARM64 HCRT workflows. The script reports two ratios separately:
 
 - **Gameplay/runtime share** — the enforced 90% target. This denominator

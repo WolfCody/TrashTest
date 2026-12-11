@@ -35,6 +35,7 @@ class HolyCSlocTests(unittest.TestCase):
             "app/src/main/java/com/wolfcody/trashsurvivors/AiwniosAssetInstaller.java",
             PLATFORM_BOUNDARY_PATHS,
         )
+        self.assertIn("app/src/main/rust-audio/src/lib.rs", PLATFORM_BOUNDARY_PATHS)
 
     def test_unlisted_application_source_counts_as_non_holyc(self):
         with tempfile.TemporaryDirectory() as temporary:

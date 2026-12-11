@@ -10,6 +10,9 @@ on:
       - "docs/AIWNIOS_ANDROID_PORT.md"
       - "toolchain/aiwnios-android-bionic.patch"
       - "scripts/apply_aiwnios_android_embed.py"
+      - "scripts/apply_aiwnios_android_wx.py"
+      - "scripts/verify_aiwnios_android_wx.py"
+      - "scripts/aiwnios_android_wx_smoke.c"
   workflow_dispatch:
 
 permissions:

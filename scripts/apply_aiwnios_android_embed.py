@@ -73,6 +73,79 @@ endif ()
     main = root / "c" / "main.c"
     replace_once(
         main,
+        '''int main(int argc, char **argv) {
+  SDL_SetMainReady();
+''',
+        '''int main(int argc, char **argv) {
+#if defined(AIWN_EMBEDDED_RUNTIME) && defined(__ANDROID__)
+  SDL_Log("AIWNIOS_STAGE=aiwnios_main_enter argc=%d", argc);
+#endif
+  SDL_SetMainReady();
+''',
+    )
+    replace_once(
+        main,
+        '''  errors = arg_parse(argc, argv, argtable);
+''',
+        '''  errors = arg_parse(argc, argv, argtable);
+#if defined(AIWN_EMBEDDED_RUNTIME) && defined(__ANDROID__)
+  SDL_Log("AIWNIOS_STAGE=aiwnios_args_parsed errors=%lld", (long long)errors);
+#endif
+''',
+    )
+    replace_once(
+        main,
+        '''  if (arg_new_boot_dir->count)
+    exit(EXIT_SUCCESS);
+''',
+        '''#if defined(AIWN_EMBEDDED_RUNTIME) && defined(__ANDROID__)
+  SDL_Log("AIWNIOS_STAGE=aiwnios_t_drive_resolved path=%s",
+          t_drive ? t_drive : "(null)");
+#endif
+  if (arg_new_boot_dir->count)
+    exit(EXIT_SUCCESS);
+''',
+    )
+    replace_once(
+        main,
+        '''    Boot(argv[0]);
+  }
+  AiwniosBye(); // My RISCV(and presumably others) dont like atexit with
+''',
+        '''    SDL_Log("AIWNIOS_STAGE=aiwnios_boot_enter mode=command_line");
+    Boot(argv[0]);
+    SDL_Log("AIWNIOS_STAGE=aiwnios_boot_return");
+  }
+  AiwniosBye(); // My RISCV(and presumably others) dont like atexit with
+''',
+    )
+    replace_once(
+        main,
+        '''  arg_freetable(argtable, sizeof(argtable) / sizeof(*argtable));
+  return quit_code;
+''',
+        '''  arg_freetable(argtable, sizeof(argtable) / sizeof(*argtable));
+#if defined(AIWN_EMBEDDED_RUNTIME) && defined(__ANDROID__)
+  SDL_Log("AIWNIOS_STAGE=aiwnios_main_return code=%lld", (long long)quit_code);
+#endif
+  return quit_code;
+''',
+    )
+    replace_once(
+        main,
+        '''static void ExitAiwnios(int64_t *stk) {
+  quit = 1, quit_code = stk[0];
+''',
+        '''static void ExitAiwnios(int64_t *stk) {
+  quit = 1, quit_code = stk[0];
+#if defined(AIWN_EMBEDDED_RUNTIME) && defined(__ANDROID__)
+  SDL_Log("AIWNIOS_STAGE=aiwnios_exit_requested code=%lld", (long long)stk[0]);
+#endif
+''',
+    )
+
+    replace_once(
+        main,
         '''static void ExitAiwnios(int64_t *);
 static void PrsAddSymbolImpl(char *name, void *ptr, int64_t arity, int64_t ret_void) {
   PrsBindCSymbol(name, (int64_t (*)(int64_t *))ptr, arity);

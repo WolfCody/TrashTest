@@ -88,6 +88,11 @@ endif ()
     helper = """#if AIWN_OS_ANDROID_WX
 #  include <errno.h>
 #  include <sys/syscall.h>
+#  include <android/log.h>
+#  include <string.h>
+#  define AIWN_ANDROID_WX_LOG(stage, err) \
+    __android_log_print(ANDROID_LOG_ERROR, "AiwniosW^X", \
+                        "%s errno=%d (%s)", stage, err, strerror(err))
 #  ifndef MFD_CLOEXEC
 #    define MFD_CLOEXEC 0x0001U
 #  endif
@@ -113,8 +118,12 @@ static int AiwnAndroidMapCodeAliases(size_t len, void **rw_out, void **rx_out) {
   return -1;
 #  else
   long page_size = sysconf(_SC_PAGESIZE);
-  if (page_size <= 0 || len == 0)
+  if (page_size <= 0 || len == 0) {
+    int saved_errno = errno ? errno : EINVAL;
+    AIWN_ANDROID_WX_LOG("sysconf_page_size", saved_errno);
+    errno = saved_errno;
     return -1;
+  }
   len = (len + (size_t)page_size - 1) & ~((size_t)page_size - 1);
 
   int fd = (int)syscall(SYS_memfd_create, "aiwnios-jit", MFD_CLOEXEC | MFD_EXEC);
@@ -122,24 +131,38 @@ static int AiwnAndroidMapCodeAliases(size_t len, void **rw_out, void **rx_out) {
     /* Older Android kernels do not know MFD_EXEC; retry the legacy flag set. */
     fd = (int)syscall(SYS_memfd_create, "aiwnios-jit", MFD_CLOEXEC);
   }
-  if (fd < 0)
+  if (fd < 0) {
+    int saved_errno = errno;
+    AIWN_ANDROID_WX_LOG("memfd_create_exec", saved_errno);
+    errno = saved_errno;
     return -1;
+  }
   if (ftruncate(fd, (off_t)len) != 0) {
+    int saved_errno = errno;
+    AIWN_ANDROID_WX_LOG("ftruncate", saved_errno);
     close(fd);
+    errno = saved_errno;
     return -1;
   }
 
   void *rw = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
   if (rw == MAP_FAILED) {
+    int saved_errno = errno;
+    AIWN_ANDROID_WX_LOG("mmap_rw_alias", saved_errno);
     close(fd);
+    errno = saved_errno;
     return -1;
   }
   void *rx = mmap(NULL, len, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
-  close(fd);
   if (rx == MAP_FAILED) {
+    int saved_errno = errno;
+    AIWN_ANDROID_WX_LOG("mmap_rx_alias", saved_errno);
+    close(fd);
     munmap(rw, len);
+    errno = saved_errno;
     return -1;
   }
+  close(fd);
   *rw_out = rw;
   *rx_out = rx;
   return 0;

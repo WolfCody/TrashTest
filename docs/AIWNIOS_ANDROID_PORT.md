@@ -3,6 +3,29 @@
 
 > **Historical note:** Sections below record the state of the port at each milestone date. The current verified status is summarized first; it supersedes older statements that describe the Android runtime as not yet embedded or the game HCRT test as static-only.
 
+## Cold-start isolation and diagnostics — 2026-12-12
+
+The launcher now uses a separate `AiwniosBootstrapActivity`:
+
+1. It installs and validates the complete T: drive before the SDL Activity class is loaded.
+2. Only after the asset install succeeds does it launch `MainActivity`.
+3. If installation fails, the bootstrap activity displays the actual exception and does not start SDL with a partial runtime.
+
+The embedded Aiwnios entrypoint logs markers for its own entry, argument parsing, resolved T: drive, boot entry/return, exit request and function return. The Android dual-map allocator logs the exact failing operation and errno for `memfd_create`, `ftruncate`, the RW mapping and the RX mapping. These markers distinguish an asset-install failure, a native loader/SDL failure, an Aiwnios argument/bootstrap failure, and an executable-memory mapping failure.
+
+A successful build still does not identify the cause of a physical-device crash. Capture the complete log immediately after one launch attempt:
+
+```sh
+adb logcat -c
+# Launch Trash Survivors (Aiwnios) once.
+adb logcat -d -v threadtime > aiwnios-cold-start.txt
+adb shell getconf PAGE_SIZE >> aiwnios-cold-start.txt
+adb shell getprop ro.build.version.sdk >> aiwnios-cold-start.txt
+adb shell dumpsys activity exit-info com.wolfcody.trashsurvivors.aiwnios >> aiwnios-cold-start.txt
+```
+
+The first missing stage marker is the next code boundary to investigate. Do not treat the dual-map host smoke as proof that the phone permits the same mapping in its app sandbox.
+
 ## Current 90% HolyC gate and native boot manifest — 2026-12-12
 
 Both Android workflows now enforce at least **90% HolyC across first-party gameplay/runtime SLOC**. The current game/runtime logic is authored in HolyC; Rust, C and Java remain in the explicitly separate Android/SDL/FFI/audio platform boundary. The gameplay/runtime percentage must not be presented as the whole-app percentage.

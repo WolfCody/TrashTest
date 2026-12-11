@@ -207,6 +207,32 @@ int main(void)
     assert(game.evolutionCount == 1);
     assert(game.chestBannerState == 101);
 
+    /* All eight recipes can evolve through successive treasure pickups. */
+    GameReset();
+    game.audioEnabled = 0;
+    i = 1;
+    while (i < 9) {
+        weapons[i].level = 5;
+        i++;
+    }
+    i = 0;
+    while (i < 5) {
+        passives[i].level = 2;
+        i++;
+    }
+    i = 0;
+    while (i < 8) {
+        SpawnChest(0.0, 0.0);
+        UpdateChests();
+        i++;
+    }
+    i = 1;
+    while (i < 9) {
+        assert(weapons[i].evolved == 1);
+        i++;
+    }
+    assert(game.evolutionCount == 8);
+
     /* A nearly-complete recipe is not enough to evolve a weapon. */
     GameReset();
     weapons[1].level = 5;

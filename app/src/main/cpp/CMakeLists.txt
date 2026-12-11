@@ -5,6 +5,40 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+# The Android target is intentionally AArch64-only. Rust is a platform-layer
+# static library; gameplay and game-state code remain in HolyC.
+if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+    message(FATAL_ERROR "Trash Survivors currently supports only Android arm64-v8a.")
+endif()
+
+find_program(CARGO_EXECUTABLE cargo REQUIRED)
+set(RUST_AUDIO_DIR "${CMAKE_CURRENT_LIST_DIR}/../rust-audio")
+set(RUST_AUDIO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/rust-audio-target")
+set(RUST_AUDIO_LIBRARY "${RUST_AUDIO_TARGET_DIR}/aarch64-linux-android/release/libtrash_audio.a")
+add_custom_command(
+    OUTPUT "${RUST_AUDIO_LIBRARY}"
+    COMMAND "${CMAKE_COMMAND}" -E env
+        "CARGO_TARGET_DIR=${RUST_AUDIO_TARGET_DIR}"
+        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${CMAKE_C_COMPILER}"
+        "RUSTFLAGS=-C relocation-model=pic"
+        "${CARGO_EXECUTABLE}" build
+            --manifest-path "${RUST_AUDIO_DIR}/Cargo.toml"
+            --release
+            --target aarch64-linux-android
+    WORKING_DIRECTORY "${RUST_AUDIO_DIR}"
+    DEPENDS
+        "${RUST_AUDIO_DIR}/Cargo.toml"
+        "${RUST_AUDIO_DIR}/src/lib.rs"
+    COMMENT "Building the Rust SDL audio mixer for Android arm64-v8a"
+    VERBATIM
+)
+add_custom_target(trash_audio_rust_build DEPENDS "${RUST_AUDIO_LIBRARY}")
+add_library(trash_audio STATIC IMPORTED GLOBAL)
+set_target_properties(trash_audio PROPERTIES IMPORTED_LOCATION "${RUST_AUDIO_LIBRARY}")
+
+# Emit 16-KiB-aligned ELF load segments for Android devices using 16-KiB pages.
+add_link_options("-Wl,-z,max-page-size=16384")
+
 set(SDL_SHARED ON CACHE BOOL "Build SDL2 shared library" FORCE)
 set(SDL_STATIC OFF CACHE BOOL "Do not build SDL2 static library" FORCE)
 set(SDL_TEST OFF CACHE BOOL "Disable SDL2 tests" FORCE)
@@ -51,6 +85,7 @@ else()
 endif()
 
 add_library(main SHARED ${MAIN_SOURCES})
+add_dependencies(main trash_audio_rust_build)
 
 target_include_directories(main PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_compile_definitions(main PRIVATE SDL_MAIN_HANDLED=1)
@@ -58,7 +93,7 @@ if(AIWNIOS_ANDROID_RUNTIME)
     target_compile_definitions(main PRIVATE AIWNIOS_ANDROID_RUNTIME=1)
 endif()
 target_compile_options(main PRIVATE -Wall -Wextra -Werror=return-type)
-target_link_libraries(main PRIVATE SDL2 SDL2main android log m aiwnios)
+target_link_libraries(main PRIVATE SDL2 SDL2main android log m dl aiwnios trash_audio)
 
 # Aiwnios' MIR backend is C++, while the game and SDL bridge are C. CMake
 # would otherwise select clang (the C linker driver) for this mixed static

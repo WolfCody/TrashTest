@@ -55,6 +55,7 @@ class Crystal {
 class WeaponState {
     I64 level;
     F64 wait;
+    I64 evolved;
 };
 
 class PassiveState {
@@ -158,6 +159,7 @@ class GameState {
     I64 shopPrice1;
     I64 shopPrice2;
     I64 chestBannerState;
+    I64 evolutionCount;
     I64 musicStep;
     I64 audioEnabled;
 };

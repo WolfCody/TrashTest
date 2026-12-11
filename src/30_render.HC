@@ -394,6 +394,9 @@ U0 DrawWeaponStrip() {
             else if (i == 7) DrawText("ZAP", x + 4.0, y + 5.0, 1.0, 154, 197, 255);
             else DrawText("VOID", x + 3.0, y + 5.0, 0.95, 205, 164, 255);
             DrawInt(weapons[i].level, x + width - 13.0, y + 5.0, 1.5, 255, 255, 255);
+            if (weapons[i].evolved != 0) {
+                DrawRing(x + width - 25.0, y + 11.0, 5.0, 255, 220, 132);
+            }
         }
         i++;
     }
@@ -446,7 +449,8 @@ U0 DrawRunDirector() {
         else if (game.achievementBannerId == 5) DrawText("COMBO MASTER", game.screenW * 0.5 - 49.0, bannerY + 19.0, 1.4, 255, 212, 126);
         else if (game.achievementBannerId == 6) DrawText("SCAVENGER", game.screenW * 0.5 - 38.0, bannerY + 19.0, 1.4, 153, 230, 177);
         else if (game.achievementBannerId == 7) DrawText("SURVIVOR", game.screenW * 0.5 - 33.0, bannerY + 19.0, 1.4, 150, 207, 255);
-        else DrawText("VETERAN", game.screenW * 0.5 - 30.0, bannerY + 19.0, 1.4, 255, 220, 142);
+        else if (game.achievementBannerId == 8) DrawText("VETERAN", game.screenW * 0.5 - 30.0, bannerY + 19.0, 1.4, 255, 220, 142);
+        else DrawText("TRANSCENDENT", game.screenW * 0.5 - 47.0, bannerY + 19.0, 1.4, 228, 190, 255);
     }
 }
 
@@ -506,16 +510,31 @@ U0 DrawHud() {
 
     if (game.chestBannerWait > 0.0) {
         F64 chestBannerY = game.screenH * 0.28;
-        PlatformRect(game.screenW * 0.5 - 100.0, chestBannerY - 8.0, 200.0, 40.0, 15, 13, 20, 230);
-        DrawText("CHEST OPENED", game.screenW * 0.5 - 52.0, chestBannerY, 1.8, 255, 216, 130);
-        if (game.chestBannerState == 1) DrawText("ORBIT BLADES", game.screenW * 0.5 - 48.0, chestBannerY + 19.0, 1.6, 206, 229, 255);
-        else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, chestBannerY + 19.0, 1.6, 120, 205, 255);
-        else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, chestBannerY + 19.0, 1.6, 255, 190, 104);
-        else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 255, 143, 89);
-        else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, chestBannerY + 19.0, 1.6, 135, 220, 255);
-        else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, chestBannerY + 19.0, 1.6, 255, 165, 95);
-        else if (game.chestBannerState == 7) DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, chestBannerY + 19.0, 1.6, 154, 197, 255);
-        else DrawText("VOID LANCE", game.screenW * 0.5 - 38.0, chestBannerY + 19.0, 1.6, 205, 164, 255);
+        PlatformRect(game.screenW * 0.5 - 108.0, chestBannerY - 8.0, 216.0, 42.0, 15, 13, 20, 230);
+        if (game.chestBannerState >= 101 && game.chestBannerState <= 108) {
+            DrawText("WEAPON EVOLVED", game.screenW * 0.5 - 58.0, chestBannerY, 1.8, 226, 190, 255);
+            if (game.chestBannerState == 101) DrawText("AEGIS ORBIT", game.screenW * 0.5 - 42.0, chestBannerY + 20.0, 1.6, 205, 226, 255);
+            else if (game.chestBannerState == 102) DrawText("NOVA ARC", game.screenW * 0.5 - 34.0, chestBannerY + 20.0, 1.6, 128, 207, 255);
+            else if (game.chestBannerState == 103) DrawText("PRISM TEMPEST", game.screenW * 0.5 - 48.0, chestBannerY + 20.0, 1.6, 255, 197, 115);
+            else if (game.chestBannerState == 104) DrawText("HELLFIRE CROWN", game.screenW * 0.5 - 53.0, chestBannerY + 20.0, 1.6, 255, 145, 91);
+            else if (game.chestBannerState == 105) DrawText("ABSOLUTE ZERO", game.screenW * 0.5 - 48.0, chestBannerY + 20.0, 1.6, 135, 220, 255);
+            else if (game.chestBannerState == 106) DrawText("ASTRAL CATACLYSM", game.screenW * 0.5 - 57.0, chestBannerY + 20.0, 1.4, 255, 165, 95);
+            else if (game.chestBannerState == 107) DrawText("STORM CONDUCTOR", game.screenW * 0.5 - 54.0, chestBannerY + 20.0, 1.4, 154, 197, 255);
+            else DrawText("SINGULARITY", game.screenW * 0.5 - 42.0, chestBannerY + 20.0, 1.6, 205, 164, 255);
+        } else if (game.chestBannerState == 200) {
+            DrawText("ARSENAL COMPLETE", game.screenW * 0.5 - 61.0, chestBannerY, 1.8, 255, 220, 145);
+            DrawText("HEAL + COINS", game.screenW * 0.5 - 42.0, chestBannerY + 20.0, 1.6, 147, 245, 172);
+        } else {
+            DrawText("CHEST OPENED", game.screenW * 0.5 - 52.0, chestBannerY, 1.8, 255, 216, 130);
+            if (game.chestBannerState == 1) DrawText("ORBIT BLADES", game.screenW * 0.5 - 48.0, chestBannerY + 20.0, 1.6, 206, 229, 255);
+            else if (game.chestBannerState == 2) DrawText("ARC PULSE", game.screenW * 0.5 - 34.0, chestBannerY + 20.0, 1.6, 120, 205, 255);
+            else if (game.chestBannerState == 3) DrawText("SHARD BURST", game.screenW * 0.5 - 46.0, chestBannerY + 20.0, 1.6, 255, 190, 104);
+            else if (game.chestBannerState == 4) DrawText("FLAME RING", game.screenW * 0.5 - 41.0, chestBannerY + 20.0, 1.6, 255, 143, 89);
+            else if (game.chestBannerState == 5) DrawText("FROST NOVA", game.screenW * 0.5 - 41.0, chestBannerY + 20.0, 1.6, 135, 220, 255);
+            else if (game.chestBannerState == 6) DrawText("METEOR", game.screenW * 0.5 - 32.0, chestBannerY + 20.0, 1.6, 255, 165, 95);
+            else if (game.chestBannerState == 7) DrawText("THUNDER CHAIN", game.screenW * 0.5 - 50.0, chestBannerY + 20.0, 1.6, 154, 197, 255);
+            else DrawText("VOID LANCE", game.screenW * 0.5 - 38.0, chestBannerY + 20.0, 1.6, 205, 164, 255);
+        }
     }
 
     F64 xpRatio = Clamp(game.xp / game.xpNeed, 0.0, 1.0);

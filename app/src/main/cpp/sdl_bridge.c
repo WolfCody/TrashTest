@@ -9,72 +9,22 @@
 #include <sys/stat.h>
 #endif
 
-#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
-#define AUDIO_VOICE_COUNT 32
-
-typedef struct AudioVoice {
-    double phase;
-    double phase_step;
-    double remaining;
-    double total;
-    double gain;
-    int waveform;
-    int active;
-} AudioVoice;
-
 static SDL_AudioDeviceID g_audio_device = 0;
+extern void trash_audio_render(int16_t *output, size_t sample_count);
+extern void trash_audio_reset(void);
+extern void trash_audio_tone(int64_t midi_note, int64_t duration_ms,
+                             int64_t volume, int64_t waveform);
+
 static int g_audio_subsystem_started = 0;
-static AudioVoice g_audio_voices[AUDIO_VOICE_COUNT];
 
 static void SDLCALL PlatformAudioCallback(void *userdata, Uint8 *stream, int length)
 {
     (void)userdata;
-    int16_t *output = (int16_t *)stream;
-    int sample_count = length / (int)sizeof(int16_t);
-    const double sample_time = 1.0 / 22050.0;
-
-    for (int i = 0; i < sample_count; ++i) {
-        double mixed = 0.0;
-
-        for (int voice_index = 0; voice_index < AUDIO_VOICE_COUNT; ++voice_index) {
-            AudioVoice *voice = &g_audio_voices[voice_index];
-            if (!voice->active) continue;
-
-            double phase = voice->phase;
-            double sample = 0.0;
-            if (voice->waveform == 1) {
-                sample = 1.0 - 4.0 * fabs(phase - 0.5);
-            } else if (voice->waveform == 2) {
-                sample = 2.0 * phase - 1.0;
-            } else if (voice->waveform == 3) {
-                sample = phase < 0.46 ? 1.0 : -1.0;
-            } else {
-                sample = sin(phase * 6.283185307179586);
-            }
-
-            double elapsed = voice->total - voice->remaining;
-            double attack = elapsed < 0.012 ? elapsed / 0.012 : 1.0;
-            double release = voice->remaining < 0.115 ? voice->remaining / 0.115 : 1.0;
-            if (attack < 0.0) attack = 0.0;
-            if (release < 0.0) release = 0.0;
-            mixed += sample * voice->gain * attack * release;
-
-            voice->phase += voice->phase_step;
-            voice->phase -= floor(voice->phase);
-            voice->remaining -= sample_time;
-            if (voice->remaining <= 0.0) voice->active = 0;
-        }
-
-        /* Soft limiting keeps stacked music chords pleasant and prevents
-         * clipped samples when game events overlap. */
-        mixed = mixed / (1.0 + fabs(mixed));
-        if (mixed > 1.0) mixed = 1.0;
-        if (mixed < -1.0) mixed = -1.0;
-        output[i] = (int16_t)(mixed * 32767.0);
-    }
+    if (length <= 0) return;
+    trash_audio_render((int16_t *)stream, (size_t)length / sizeof(int16_t));
 }
 
 static void PlatformAudioStartInternal(void)
@@ -101,7 +51,7 @@ static void PlatformAudioStartInternal(void)
         return;
     }
 
-    SDL_zero(g_audio_voices);
+    trash_audio_reset();
     SDL_PauseAudioDevice(g_audio_device, 0);
 }
 
@@ -111,7 +61,7 @@ static void PlatformAudioStopInternal(void)
         SDL_CloseAudioDevice(g_audio_device);
         g_audio_device = 0;
     }
-    SDL_zero(g_audio_voices);
+    trash_audio_reset();
     if (g_audio_subsystem_started) {
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
         g_audio_subsystem_started = 0;
@@ -133,33 +83,8 @@ void PlatformAudioTone(int64_t midi_note, int64_t duration_ms,
     if (waveform > 3) waveform = 3;
     if (volume == 0) return;
 
-    double frequency = 440.0 * pow(2.0, ((double)midi_note - 69.0) / 12.0);
     SDL_LockAudioDevice(g_audio_device);
-
-    int selected = -1;
-    double shortest = 1000000.0;
-    for (int i = 0; i < AUDIO_VOICE_COUNT; ++i) {
-        if (!g_audio_voices[i].active) {
-            selected = i;
-            break;
-        }
-        if (g_audio_voices[i].remaining < shortest) {
-            shortest = g_audio_voices[i].remaining;
-            selected = i;
-        }
-    }
-
-    if (selected >= 0) {
-        AudioVoice *voice = &g_audio_voices[selected];
-        voice->phase = 0.0;
-        voice->phase_step = frequency / 22050.0;
-        voice->total = (double)duration_ms / 1000.0;
-        voice->remaining = voice->total;
-        voice->gain = ((double)volume / 100.0) * 0.19;
-        voice->waveform = (int)waveform;
-        voice->active = 1;
-    }
-
+    trash_audio_tone(midi_note, duration_ms, volume, waveform);
     SDL_UnlockAudioDevice(g_audio_device);
 }
 

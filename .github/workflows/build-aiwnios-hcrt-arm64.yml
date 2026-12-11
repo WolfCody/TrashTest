@@ -12,6 +12,7 @@ on:
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"
       - "app/src/main/cpp/sdl_bridge.c"
+      - "app/src/main/rust-audio/**"
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
       - "scripts/holyc_native_order.py"
@@ -31,6 +32,7 @@ on:
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"
       - "app/src/main/cpp/sdl_bridge.c"
+      - "app/src/main/rust-audio/**"
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
       - "toolchain/aiwnios-android-bionic.patch"
@@ -209,6 +211,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Rust for Android ARM64
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Test the Rust platform audio mixer
+        run: cargo test --manifest-path app/src/main/rust-audio/Cargo.toml
+
       - name: Download the tested Aiwnios T drive
         uses: actions/download-artifact@v4
         with:
@@ -318,6 +328,31 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk artifacts/game-aiwnios-experimental.apk
           test -s artifacts/game-aiwnios-experimental.apk
           sha256sum artifacts/game-aiwnios-experimental.apk
+
+      - name: Verify Android 16-KiB ELF and APK alignment
+        run: |
+          set -euo pipefail
+          APK="artifacts/game-aiwnios-experimental.apk"
+          NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/30.0.16248370}"
+          LLVM_READELF="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          ZIPALIGN="$ANDROID_HOME/build-tools/36.0.0/zipalign"
+          test -x "$LLVM_READELF"
+          test -x "$ZIPALIGN"
+          for name in libmain.so libSDL2.so; do
+            LIB="$RUNNER_TEMP/$name"
+            unzip -p "$APK" "lib/arm64-v8a/$name" > "$LIB"
+            test -s "$LIB"
+            ALIGNMENTS=$("$LLVM_READELF" -lW "$LIB" | awk '$1 == "LOAD" { print $NF }')
+            test -n "$ALIGNMENTS"
+            for alignment in $ALIGNMENTS; do
+              bytes=$((alignment))
+              if [ "$bytes" -lt 16384 ]; then
+                echo "$name has a LOAD segment with only $bytes-byte alignment" >&2
+                exit 1
+              fi
+            done
+          done
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK"
 
       - name: Upload experimental Aiwnios APK
         uses: actions/upload-artifact@v4

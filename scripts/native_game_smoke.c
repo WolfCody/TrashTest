@@ -41,6 +41,7 @@ void PlatformLine(double x1, double y1, double x2, double y2,
 
 int main(void)
 {
+    int evolution_index = 0;
     GameInit();
     assert(game.level == 1);
     assert(game.hp == 100.0);
@@ -196,6 +197,62 @@ int main(void)
     assert(game.kills == 3);
     assert(chainPointCount == 3);
     assert(game.chainFlashWait > 0.0);
+
+    /* A level-5 weapon plus its paired level-2 passive evolves at the next chest. */
+    GameReset();
+    weapons[1].level = 5;
+    passives[0].level = 2;
+    SpawnChest(0.0, 0.0);
+    UpdateChests();
+    assert(weapons[1].evolved == 1);
+    assert(game.evolutionCount == 1);
+    assert(game.chestBannerState == 101);
+
+    /* All eight recipes can evolve through successive treasure pickups. */
+    GameReset();
+    game.audioEnabled = 0;
+    evolution_index = 1;
+    while (evolution_index < 9) {
+        weapons[evolution_index].level = 5;
+        evolution_index++;
+    }
+    evolution_index = 0;
+    while (evolution_index < 5) {
+        passives[evolution_index].level = 2;
+        evolution_index++;
+    }
+    evolution_index = 0;
+    while (evolution_index < 8) {
+        SpawnChest(0.0, 0.0);
+        UpdateChests();
+        evolution_index++;
+    }
+    evolution_index = 1;
+    while (evolution_index < 9) {
+        assert(weapons[evolution_index].evolved == 1);
+        evolution_index++;
+    }
+    assert(game.evolutionCount == 8);
+
+    /* A nearly-complete recipe is not enough to evolve a weapon. */
+    GameReset();
+    weapons[1].level = 5;
+    passives[0].level = 1;
+    SpawnChest(0.0, 0.0);
+    UpdateChests();
+    assert(weapons[1].evolved == 0);
+    assert(game.evolutionCount == 0);
+
+    /* Singularity upgrades Void Lance pierce without changing base projectiles. */
+    GameReset();
+    game.audioEnabled = 0;
+    weapons[8].evolved = 1;
+    FireSpark(100.0, 0.0, 430.0, 8, 9);
+    assert(sparks[0].pierce == 8);
+    GameReset();
+    game.audioEnabled = 0;
+    FireSpark(100.0, 0.0, 430.0, 8, 9);
+    assert(sparks[0].pierce == 3);
 
     /* Shop pause freezes simulation time and cannot advance the world. */
     GameReset();

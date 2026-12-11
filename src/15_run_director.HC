@@ -123,6 +123,7 @@ U0 RunCheckAchievements() {
     if (game.chestsOpened >= 3) RunAchievementAward(6);
     if (game.elapsed >= 300.0) RunAchievementAward(7);
     if (game.level >= 10) RunAchievementAward(8);
+    if (game.evolutionCount >= 1) RunAchievementAward(9);
 }
 
 U0 RunContractFinish() {

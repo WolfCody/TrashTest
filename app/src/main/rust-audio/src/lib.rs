@@ -220,7 +220,7 @@ mod android_bootstrap {
         }
     }
 
-    fn required_paths() -> [(&'static str, bool, bool); 17] {
+    fn required_paths() -> [(&'static str, bool, bool); 18] {
         [
             ("HCRT2.BIN", false, true),
             ("HCRT2.DBG.Z", false, true),
@@ -238,6 +238,7 @@ mod android_bootstrap {
             ("TrashSurvivors/src/15_run_director.HC", false, true),
             ("TrashSurvivors/src/20_game.HC", false, true),
             ("TrashSurvivors/src/30_render.HC", false, true),
+            ("TrashSurvivors/src/90_launcher.HC", false, true),
             ("TrashSurvivors/src/99_entry.HC", false, true),
         ]
     }
@@ -328,6 +329,44 @@ mod android_bootstrap {
 
 #[cfg(test)]
 mod runtime_path_tests {
+    #[test]
+    fn android_asset_manifest_covers_every_holyc_boot_include() {
+        const REQUIRED_GAME_SOURCES: [&str; 8] = [
+            "TrashSurvivors/src/00_types.HC",
+            "TrashSurvivors/src/01_platform.HC",
+            "TrashSurvivors/src/10_primitives.HC",
+            "TrashSurvivors/src/15_run_director.HC",
+            "TrashSurvivors/src/20_game.HC",
+            "TrashSurvivors/src/30_render.HC",
+            "TrashSurvivors/src/90_launcher.HC",
+            "TrashSurvivors/src/99_entry.HC",
+        ];
+        let boot = include_str!("../../../../../runtime/AiwniosGameBoot.HC");
+        let included: Vec<&str> = boot
+            .lines()
+            .filter_map(|line| {
+                line.trim()
+                    .strip_prefix("#include \\"T:/")
+                    .and_then(|path| path.strip_suffix('"'))
+                    .filter(|path| path.starts_with("TrashSurvivors/src/"))
+            })
+            .collect();
+
+        assert_eq!(included.len(), REQUIRED_GAME_SOURCES.len());
+        for source in included {
+            assert!(
+                REQUIRED_GAME_SOURCES.contains(&source),
+                "HolyC boot source is not in the Android asset manifest: {source}"
+            );
+        }
+        for source in REQUIRED_GAME_SOURCES {
+            assert!(
+                included.contains(&source),
+                "Android asset manifest contains a source not loaded by the boot file: {source}"
+            );
+        }
+    }
+
     use super::{inspect_runtime_path, RuntimePathError};
     use std::fs;
     use std::sync::atomic::{AtomicUsize, Ordering};

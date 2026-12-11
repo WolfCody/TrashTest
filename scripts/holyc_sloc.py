@@ -3,7 +3,7 @@
 
 Included in the target denominator:
   * HolyC under src/ and runtime/
-  * Any first-party C/C++/Java/Kotlin source under app/src/main that is NOT
+  * Any first-party C/C++/Java/Kotlin/Rust source under app/src/main that is NOT
     an explicitly listed OS/SDL/FFI platform boundary
 
 Excluded from the target denominator:
@@ -12,7 +12,7 @@ Excluded from the target denominator:
 
 The whole-app ratio including the platform boundary is also reported for
 transparency. Unknown first-party app source is counted as non-HolyC, so adding
-gameplay/runtime code in C or Java lowers the target instead of escaping it.
+gameplay/runtime code in C, Java or Rust lowers the target instead of escaping it.
 """
 
 from __future__ import annotations

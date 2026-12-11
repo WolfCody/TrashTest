@@ -260,7 +260,12 @@ static int AiwnAndroidMapCodeAliases(size_t len, void **rw_out, void **rx_out) {
     alloc_body = patched_mem[alloc_start:alloc_end]
     if "AiwnMapCodePair((size_t)b, &rw)" not in alloc_body:
         raise RuntimeError("Aiwnios Android code heap is not using dual RW/RX aliases")
-    if "hc->is_code_heap ? PROT_EXEC | PROT_READ | PROT_WRITE" in alloc_body:
+    android_start = alloc_body.find("#      elif AIWN_OS_ANDROID_WX")
+    android_end = alloc_body.find("#      else", android_start + 1)
+    if android_start < 0 or android_end <= android_start:
+        raise RuntimeError("Aiwnios Android-specific code-heap allocator branch is missing")
+    android_branch = alloc_body[android_start:android_end]
+    if "PROT_EXEC" in android_branch:
         raise RuntimeError("Aiwnios Android code heap still requests anonymous RWX pages")
 
     patched_mir = mir.read_text(encoding="utf-8")

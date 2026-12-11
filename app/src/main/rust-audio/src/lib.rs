@@ -350,9 +350,9 @@ mod runtime_path_tests {
             .collect();
 
         assert_eq!(included.len(), AIWNIOS_GAME_SOURCE_PATHS.len());
-        for source in included {
+        for source in &included {
             assert!(
-                AIWNIOS_GAME_SOURCE_PATHS.contains(&source),
+                AIWNIOS_GAME_SOURCE_PATHS.contains(source),
                 "HolyC boot source is not in the Android asset manifest: {source}"
             );
         }

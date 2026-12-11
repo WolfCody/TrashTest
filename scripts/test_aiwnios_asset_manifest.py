@@ -20,6 +20,7 @@ class AiwniosAssetManifestTests(unittest.TestCase):
         )
         self.assertEqual(len(sources), 8, "the native boot must include all eight game modules")
         self.assertEqual(len(set(sources)), len(sources), "duplicate game source include")
+        self.assertIn("AIWNIOS_GAME_SOURCE_PATHS.iter().copied()", rust)
         for source in sources:
             with self.subTest(source=source):
                 self.assertIn(f'"{source}"', rust, "Rust T-drive validator omits a boot module")

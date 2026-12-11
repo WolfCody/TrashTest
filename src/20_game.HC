@@ -875,24 +875,24 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
     }
 
     if (weapons[1].level > 0 && weapons[1].wait <= 0.0) {
-        F64 radius = 48.0 + (F64)weapons[1].level * 13.0;
-        I64 amount = game.damage + weapons[1].level;
+        F64 orbitRadius = 48.0 + (F64)weapons[1].level * 13.0;
+        I64 orbitDamage = game.damage + weapons[1].level;
         if (weapons[1].evolved != 0) {
-            radius += 48.0;
-            amount += game.damage * 2;
+            orbitRadius += 48.0;
+            orbitDamage += game.damage * 2;
         }
-        ApplyAreaDamage(radius, amount, 1);
+        ApplyAreaDamage(orbitRadius, orbitDamage, 1);
         weapons[1].wait = Clamp(0.78 - (F64)weapons[1].level * 0.09, 0.24, 0.78);
     }
 
     if (weapons[2].level > 0 && weapons[2].wait <= 0.0) {
-        F64 radius = 128.0 + (F64)weapons[2].level * 15.0;
-        I64 amount = game.damage * 2 + weapons[2].level * 2;
+        F64 arcRadius = 128.0 + (F64)weapons[2].level * 15.0;
+        I64 arcDamage = game.damage * 2 + weapons[2].level * 2;
         if (weapons[2].evolved != 0) {
-            radius += 68.0;
-            amount += game.damage * 2;
+            arcRadius += 68.0;
+            arcDamage += game.damage * 2;
         }
-        ApplyAreaDamage(radius, amount, 1);
+        ApplyAreaDamage(arcRadius, arcDamage, 1);
         game.arcFlashWait = 0.34;
         weapons[2].wait = Clamp(4.5 - (F64)weapons[2].level * 0.58, 1.55, 4.5);
     }
@@ -919,56 +919,56 @@ U0 UpdateWeapons(F64 delta, F64 targetX, F64 targetY, I64 hasTarget) {
     }
 
     if (weapons[4].level > 0 && weapons[4].wait <= 0.0) {
-        F64 radius = 86.0 + (F64)weapons[4].level * 13.0;
-        I64 amount = game.damage + weapons[4].level * 2;
+        F64 flameRadius = 86.0 + (F64)weapons[4].level * 13.0;
+        I64 flameDamage = game.damage + weapons[4].level * 2;
         if (weapons[4].evolved != 0) {
-            radius += 62.0;
-            amount += game.damage * 2;
+            flameRadius += 62.0;
+            flameDamage += game.damage * 2;
         }
-        ApplyAreaDamage(radius, amount, 1);
+        ApplyAreaDamage(flameRadius, flameDamage, 1);
         game.flameFlashWait = 0.48;
         weapons[4].wait = Clamp(3.6 - (F64)weapons[4].level * 0.42, 1.45, 3.6);
     }
 
     if (weapons[5].level > 0 && weapons[5].wait <= 0.0) {
-        F64 radius = 88.0 + (F64)weapons[5].level * 14.0;
-        I64 amount = game.damage + weapons[5].level * 2;
-        F64 slowSeconds = 1.8 + (F64)weapons[5].level * 0.38;
+        F64 frostRadius = 88.0 + (F64)weapons[5].level * 14.0;
+        I64 frostDamage = game.damage + weapons[5].level * 2;
+        F64 frostSlowSeconds = 1.8 + (F64)weapons[5].level * 0.38;
         if (weapons[5].evolved != 0) {
-            radius += 58.0;
-            amount += game.damage * 2;
-            slowSeconds += 1.6;
+            frostRadius += 58.0;
+            frostDamage += game.damage * 2;
+            frostSlowSeconds += 1.6;
         }
-        ApplyFrostNova(radius, amount, slowSeconds, 1);
+        ApplyFrostNova(frostRadius, frostDamage, frostSlowSeconds, 1);
         weapons[5].wait = Clamp(4.8 - (F64)weapons[5].level * 0.54, 1.8, 4.8);
     }
 
     if (weapons[6].level > 0 && weapons[6].wait <= 0.0 && hasTarget != 0) {
-        F64 radius = 78.0 + (F64)weapons[6].level * 13.0;
-        I64 amount = game.damage * 4 + weapons[6].level * 4;
+        F64 meteorRadius = 78.0 + (F64)weapons[6].level * 13.0;
+        I64 meteorDamage = game.damage * 4 + weapons[6].level * 4;
         if (weapons[6].evolved != 0) {
-            radius += 70.0;
-            amount += game.damage * 3;
+            meteorRadius += 70.0;
+            meteorDamage += game.damage * 3;
         }
-        ApplyMeteorDamage(targetX, targetY, radius, amount, 1);
+        ApplyMeteorDamage(targetX, targetY, meteorRadius, meteorDamage, 1);
         weapons[6].wait = Clamp(5.6 - (F64)weapons[6].level * 0.62, 2.15, 5.6);
     }
 
     if (weapons[7].level > 0 && weapons[7].wait <= 0.0 && hasTarget != 0) {
-        I64 jumps = 3 + weapons[7].level;
-        I64 amount = game.damage * 2 + weapons[7].level * 2;
+        I64 thunderJumps = 3 + weapons[7].level;
+        I64 thunderDamage = game.damage * 2 + weapons[7].level * 2;
         if (weapons[7].evolved != 0) {
-            jumps += 4;
-            amount += game.damage * 2;
+            thunderJumps += 4;
+            thunderDamage += game.damage * 2;
         }
-        ApplyChainStrike(targetX, targetY, jumps, amount);
+        ApplyChainStrike(targetX, targetY, thunderJumps, thunderDamage);
         weapons[7].wait = Clamp(3.4 - (F64)weapons[7].level * 0.34, 1.25, 3.4);
     }
 
     if (weapons[8].level > 0 && weapons[8].wait <= 0.0 && hasTarget != 0) {
-        I64 amount = game.damage * 3 + weapons[8].level * 4;
-        if (weapons[8].evolved != 0) amount += game.damage * 2;
-        FireSpark(targetX, targetY, 430.0, 8, amount);
+        I64 voidDamage = game.damage * 3 + weapons[8].level * 4;
+        if (weapons[8].evolved != 0) voidDamage += game.damage * 2;
+        FireSpark(targetX, targetY, 430.0, 8, voidDamage);
         weapons[8].wait = Clamp(5.4 - (F64)weapons[8].level * 0.48, 2.4, 5.4);
     }
 }

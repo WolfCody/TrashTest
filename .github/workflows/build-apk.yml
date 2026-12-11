@@ -78,15 +78,14 @@ jobs:
         run: |
           git -C app/libs/Aiwnios apply "$GITHUB_WORKSPACE/toolchain/aiwnios-android-bionic.patch"
           python3 scripts/apply_aiwnios_android_embed.py app/libs/Aiwnios
+          python3 scripts/apply_aiwnios_android_wx.py app/libs/Aiwnios
 
-      - name: Verify Android Aiwnios JIT uses W^X transitions
+      - name: Verify Aiwnios and MIR use dual RW/RX mappings
         run: |
-          MIR_ALLOCATOR="app/libs/Aiwnios/vendor/mir/mir-code-alloc-default.c"
-          grep -Fq 'native_prot = prot == PROT_WRITE_EXEC ? (PROT_READ | PROT_WRITE)' "$MIR_ALLOCATOR"
-          grep -Fq 'mprotect (addr, len, native_prot)' "$MIR_ALLOCATOR"
-          grep -Fq 'return mmap (NULL, len, PROT_READ | PROT_WRITE,' "$MIR_ALLOCATOR"
-          grep -Fq '__builtin___clear_cache ((char *) addr, (char *) addr + len);' "$MIR_ALLOCATOR"
-          echo "Android Aiwnios JIT allocator is guarded by RW -> RX transitions."
+          python3 scripts/verify_aiwnios_android_wx.py app/libs/Aiwnios
+          cc -std=c11 -O2 -Wall -Wextra -Werror=return-type \
+            scripts/aiwnios_android_wx_smoke.c -o "$RUNNER_TEMP/aiwnios-android-wx-smoke"
+          "$RUNNER_TEMP/aiwnios-android-wx-smoke"
 
       - name: Test HolyC transpiler and gameplay rules
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v

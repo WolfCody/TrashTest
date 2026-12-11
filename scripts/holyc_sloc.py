@@ -24,7 +24,7 @@ from typing import Iterable
 
 
 APP_CODE_EXTENSIONS = {
-    ".c", ".cc", ".cpp", ".h", ".hh", ".hpp", ".java", ".kt",
+    ".c", ".cc", ".cpp", ".h", ".hh", ".hpp", ".java", ".kt", ".rs",
 }
 
 # These files only adapt the Android/SDL host and Aiwnios FFI. If an app-owned
@@ -36,6 +36,7 @@ PLATFORM_BOUNDARY_PATHS = {
     "app/src/main/cpp/game_runtime.h",
     "app/src/main/java/com/wolfcody/trashsurvivors/MainActivity.java",
     "app/src/main/java/com/wolfcody/trashsurvivors/AiwniosAssetInstaller.java",
+    "app/src/main/rust-audio/src/lib.rs",
 }
 
 

@@ -5,6 +5,8 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+option(AIWNIOS_ANDROID_RUNTIME "Launch the game inside the embedded Aiwnios HolyC runtime" OFF)
+
 # The Android target is intentionally AArch64-only. Rust is a platform-layer
 # static library; gameplay and game-state code remain in HolyC.
 if(DEFINED ANDROID_ABI)
@@ -49,7 +51,14 @@ if(NOT EXISTS "${RUST_ANDROID_LINKER}")
 endif()
 
 set(RUST_AUDIO_DIR "${CMAKE_CURRENT_LIST_DIR}/../rust-audio")
-set(RUST_AUDIO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/rust-audio-target")
+if(AIWNIOS_ANDROID_RUNTIME)
+    set(RUST_AUDIO_BUILD_VARIANT aiwnios)
+    set(RUST_AUDIO_FEATURE_ARGS --features aiwnios-runtime)
+else()
+    set(RUST_AUDIO_BUILD_VARIANT compatibility)
+    set(RUST_AUDIO_FEATURE_ARGS)
+endif()
+set(RUST_AUDIO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/rust-audio-target-${RUST_AUDIO_BUILD_VARIANT}")
 set(RUST_AUDIO_LIBRARY "${RUST_AUDIO_TARGET_DIR}/aarch64-linux-android/release/libtrash_audio.a")
 add_custom_command(
     OUTPUT "${RUST_AUDIO_LIBRARY}"
@@ -61,6 +70,7 @@ add_custom_command(
             --manifest-path "${RUST_AUDIO_DIR}/Cargo.toml"
             --release
             --target aarch64-linux-android
+            ${RUST_AUDIO_FEATURE_ARGS}
     WORKING_DIRECTORY "${RUST_AUDIO_DIR}"
     DEPENDS
         "${RUST_AUDIO_DIR}/Cargo.toml"
@@ -101,8 +111,6 @@ set(AIWN_EMBEDDED_RUNTIME ON CACHE BOOL "Build Aiwnios as an embeddable runtime"
 set(BUILD_HCRT OFF CACHE BOOL "Do not run an Android target bootstrap at build time" FORCE)
 set(AIWN_SKIP_BOOTSTRAP ON CACHE BOOL "Do not run an Android target bootstrap at build time" FORCE)
 add_subdirectory("${AIWNIOS_SOURCE_DIR}" Aiwnios EXCLUDE_FROM_ALL)
-
-option(AIWNIOS_ANDROID_RUNTIME "Launch the game inside the embedded Aiwnios HolyC runtime" OFF)
 
 set(MAIN_SOURCES
     sdl_bridge.c

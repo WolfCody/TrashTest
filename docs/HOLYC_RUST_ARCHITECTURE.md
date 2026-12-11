@@ -19,16 +19,23 @@ not decide game rules.
 
 ## First Rust boundary
 
-`app/src/main/rust-audio` contains the allocation-free audio DSP/mixer. HolyC
-still schedules notes and chooses MIDI note, duration, volume, waveform and
-sound-event timing. SDL C opens/closes the Android audio device and locks its
-callback; Rust only renders the samples and manages the 32-voice synth bus.
+`app/src/main/rust-audio` contains the allocation-free audio DSP/mixer and the
+feature-gated Aiwnios Android bootstrap. HolyC still schedules notes and
+chooses MIDI note, duration, volume, waveform and sound-event timing. SDL C
+opens/closes the Android audio device and locks its callback; Rust renders the
+samples and manages the 32-voice synth bus.
 
 The crate builds as an Android `staticlib` for
-`aarch64-linux-android`. The C boundary calls three stable C ABI functions:
-`trash_audio_tone`, `trash_audio_render` and `trash_audio_reset`.
-Do not move the sequencer, sound-event mapping or musical composition out of
-HolyC when changing the mixer.
+`aarch64-linux-android`. The C boundary calls three stable audio C ABI
+functions: `trash_audio_tone`, `trash_audio_render` and `trash_audio_reset`.
+When `AIWNIOS_ANDROID_RUNTIME=ON`, Cargo also enables the
+`aiwnios-runtime` feature: Rust resolves Android internal storage, validates
+the complete staged T-drive (HCRT, compiler, vocabulary and game sources),
+opens the HCRT/boot files and invokes `AiwniosMain`. The C `SDL_main` stays a
+small SDL entrypoint that forwards to `trash_run_aiwnios_game`; the normal
+compatibility APK does not enable that Rust feature. Do not move the
+sequencer, sound-event mapping or musical composition out of HolyC when
+changing the platform services.
 
 ## How the 75% target is measured
 
@@ -50,9 +57,10 @@ APK and ARM64 HCRT workflows. The script reports two ratios separately:
 - **Whole-app share** — additionally includes the explicit OS/SDL/FFI boundary.
   This is a transparency metric, not the gameplay target.
 
-The platform allowlist is exact-path based. At this stage it contains the SDL
+The platform allowlist is exact-path based. It contains the SDL
 device/window/input adapter, Aiwnios C ABI marshalling, Android activity and
-T-drive installer, and the Rust audio DSP implementation. The allowlist must
+T-drive installer, and the Rust audio DSP/Aiwnios bootstrap implementation.
+The allowlist must
 never include a file that makes gameplay decisions. Every new app-owned source
 file outside it is counted as non-HolyC automatically. A test proves that an
 unlisted `.rs` gameplay file reduces the HolyC share just like C gameplay code.
@@ -66,7 +74,8 @@ configuration and host-only tooling are excluded as development infrastructure.
 1. Preserve the current HolyC modules and native HCRT source order. Add gameplay
    features in `.HC` and cover their behavior in the native game smoke test.
 2. Move only pure platform services from C/Java to Rust behind small C ABI
-   functions. Keep SDL/Android lifecycle entry points in the minimal host shim.
+   functions. The audio DSP and Aiwnios T-drive validation/bootstrap are now
+   Rust-owned. Keep SDL/Android lifecycle entry points in the minimal host shim.
 3. For each migration, add a Rust unit test, an ABI smoke test where relevant,
    and a source-count test. Never count a migrated gameplay implementation as
    platform glue.

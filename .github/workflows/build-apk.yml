@@ -24,6 +24,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Rust for Android ARM64
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Test the Rust platform audio mixer
+        run: cargo test --manifest-path app/src/main/rust-audio/Cargo.toml
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:

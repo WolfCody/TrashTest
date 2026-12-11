@@ -13,9 +13,14 @@ It must not become a second gameplay implementation. In particular, do not put
 enemy rules, weapon cooldowns, attack selection, damage, progression, balance,
 boss phases, contracts or game UI decisions in Rust.
 
-The C/Java layer remains the narrow OS/SDL/FFI boundary where Android or SDL
-requires those native entry points. It should forward events and commands,
-not decide game rules.
+The current C/Java code is a transitional Android/SDL host boundary, not the
+target language architecture. It forwards OS lifecycle, window, input, asset
+installation and Aiwnios ABI calls; it must not implement game rules. The
+target for first-party application code is HolyC for game logic and game UI,
+and Rust for Android/platform services. The existing Java Activity, Java asset
+installer and custom SDL C bridge are not yet migrated, so the repository is
+not honestly describable as a two-language app today. Keep them working until
+a Rust replacement passes the same startup, input, audio and shutdown checks.
 
 ## First Rust boundary
 
@@ -36,6 +41,32 @@ small SDL entrypoint that forwards to `trash_run_aiwnios_game`; the normal
 compatibility APK does not enable that Rust feature. Do not move the
 sequencer, sound-event mapping or musical composition out of HolyC when
 changing the platform services.
+
+## Native launcher
+
+`src/90_launcher.HC` provides an offline, browser-window-style start panel using
+the existing HolyC drawing and input primitives. `src/99_entry.HC` waits for a
+tap on START GAME before initializing the run. The launcher is native HolyC
+UI, not a WebView: it does not load HTML, JavaScript, remote pages or network
+content. The same module is included in the Aiwnios T-drive boot sequence.
+
+## Target of the HolyC + Rust migration
+
+- HolyC owns all gameplay and the game-facing launcher/rendering UI.
+- Rust is the only intended first-party platform implementation language. The
+  existing Rust crate already owns audio mixing and Aiwnios runtime bootstrap.
+- Migrate the custom Android Activity/asset installer and SDL C bridge into a
+  Rust Android host in stages. The candidate is a NativeActivity-based Rust
+  entrypoint with a Rust window/input/render backend; retain the existing
+  Aiwnios FFI contract for the HolyC Platform* imports while replacing the
+  transport underneath it.
+- Do not remove the current host until the Rust APK installs and launches on
+  a real ARM64 phone, accepts touch, renders frames, plays audio, survives
+  pause/resume and exits cleanly. CI compilation alone is not sufficient.
+- Aiwnios itself is currently a pinned upstream native C/C++ runtime. It is a
+  third-party dependency, not game source. A strict no-C/C++ final artifact
+  would also require a Rust Aiwnios port or a different HolyC runtime; this
+  repository has not completed that separate undertaking.
 
 ## How the 75% target is measured
 

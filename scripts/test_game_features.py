@@ -215,12 +215,24 @@ class HolyCGameFeatureTests(unittest.TestCase):
             "15_run_director.HC",
             "20_game.HC",
             "30_render.HC",
+            "90_launcher.HC",
             "99_entry.HC",
         )
         positions = [boot.index(name) for name in expected]
         self.assertEqual(positions, sorted(positions))
         self.assertIn('T:/TrashSurvivors/src/', boot)
         self.assertIn("GameMain(0, 0);", boot)
+
+    def test_native_launcher_precedes_game_initialization(self) -> None:
+        launcher = (SRC / "90_launcher.HC").read_text(encoding="utf-8")
+        entry = (SRC / "99_entry.HC").read_text(encoding="utf-8")
+        self.assertIn("I64 LauncherWaitForStart()", launcher)
+        self.assertIn('DrawText("OFFLINE://HOLYC"', launcher)
+        self.assertIn('DrawText("START GAME"', launcher)
+        self.assertIn("DrawJackPlayer(centerX, screenH * 0.45)", launcher)
+        self.assertIn("if (LauncherWaitForStart() == 0)", entry)
+        self.assertLess(entry.index("LauncherWaitForStart()"), entry.index("GameInit();"))
+        self.assertIn("PlatformShutdown();", entry)
 
     def test_all_gameplay_and_sprite_sources_transpile_together(self) -> None:
         generated = transpile(self.all_source)

@@ -20,6 +20,10 @@ A touch-controlled 2D top-down survival game for Android. Gameplay rules, simula
 - **Original procedural soundtrack:** HolyC schedules a four-bar minor-key arcade motif with bass pulses, sustained chord tones and a repeating lead. Boss encounters add a lower rhythmic layer. No third-party song or audio recording is bundled.
 - **Gameplay sound effects:** HolyC triggers distinct abstract synth cues for attacks, crystal pickups, chest rewards, boss arrival/defeat/enrage, damage, merchant arrival, purchases and level-ups. SDL2 provides optional low-level audio playback; gameplay and musical sequencing remain in `.HC`.
 
+## Offline launcher
+
+The app opens with a native, browser-style launcher panel drawn entirely by HolyC. Tap **START GAME** to enter the survival run. The panel is local UI, not an Android WebView: it loads no HTML, JavaScript, remote page or network content. Aiwnios executes the same HolyC launcher and gameplay modules.
+
 ## Controls
 
 - Touch and drag anywhere to move Jack with the floating joystick.

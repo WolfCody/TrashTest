@@ -2,8 +2,25 @@
 """Verify the patched Aiwnios source has W^X dual mappings in both JIT allocators."""
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
+
+
+DEFINE_PATTERN = re.compile(
+    r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:[ \t]+([^\r\n]*?))?[ \t]*$",
+    re.MULTILINE,
+)
+
+
+def has_define(source: str, name: str, value: str | None = None) -> bool:
+    """Recognize a C preprocessor define regardless of whitespace after #."""
+    for match in DEFINE_PATTERN.finditer(source):
+        if match.group(1) != name:
+            continue
+        if value is None or (match.group(2) or "").strip() == value:
+            return True
+    return False
 
 
 def require(condition: bool, message: str) -> None:
@@ -23,9 +40,14 @@ def main() -> None:
     wx_inc = (root / "c/platform/mem_bsd_wx.inc").read_text(encoding="utf-8")
     mir = (root / "vendor/mir/mir-code-alloc-default.c").read_text(encoding="utf-8")
 
-    require("#define AIWN_OS_ANDROID_WX 1" in arch, "Android capability is not enabled")
+    require(has_define(arch, "AIWN_OS_ANDROID_WX", "1"),
+            "Android capability is not enabled")
     require(
-        "#define AIWN_CAP_DUAL_CODE_MAP  (AIWN_OS_BSD_WX || AIWN_OS_ANDROID_WX)" in arch,
+        has_define(
+            arch,
+            "AIWN_CAP_DUAL_CODE_MAP",
+            "(AIWN_OS_BSD_WX || AIWN_OS_ANDROID_WX)",
+        ),
         "dual-map capability does not include Android",
     )
     require("#if AIWN_CAP_DUAL_CODE_MAP\n// W^X-safe mapping" in mem_header,

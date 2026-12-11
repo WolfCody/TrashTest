@@ -68,6 +68,22 @@ def apply(root: Path) -> None:
         "static inline void *aiwn_publish_code_ptr(void *ptr) {\n#if AIWN_CAP_DUAL_CODE_MAP\n",
     )
 
+    c_cmake = root / "c" / "CMakeLists.txt"
+    replace_once(
+        c_cmake,
+        """target_include_directories(backend_c PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}" "${MIR_DIR}")
+""",
+        """target_include_directories(backend_c PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}" "${MIR_DIR}")
+if (AIWN_EMBEDDED_RUNTIME)
+  # MIR is a separate target from aiwnios; give its allocator the same Android
+  # dual-map feature flag or the C and C++ halves would disagree about W^X.
+  target_compile_definitions(backend_c PRIVATE AIWN_EMBEDDED_RUNTIME=1)
+endif ()
+""",
+    )
+
     wx_inc = root / "c" / "platform" / "mem_bsd_wx.inc"
     helper = """#if AIWN_OS_ANDROID_WX
 #  include <errno.h>

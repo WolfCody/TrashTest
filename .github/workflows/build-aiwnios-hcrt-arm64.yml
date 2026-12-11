@@ -32,6 +32,7 @@ on:
       - "app/build.gradle"
       - "app/src/main/cpp/CMakeLists.txt"
       - "app/src/main/cpp/sdl_bridge.c"
+      - "app/src/main/rust-audio/**"
       - "app/src/main/java/com/wolfcody/trashsurvivors/**"
       - "scripts/apply_aiwnios_android_embed.py"
       - "toolchain/aiwnios-android-bionic.patch"

@@ -1,5 +1,5 @@
 //! Small allocation-free platform audio mixer exposed to the SDL C host.
- //! The SDL device lock serializes render, tone, and reset calls.
+//! The SDL device lock serializes render, tone, and reset calls.
 
 const VOICE_COUNT: usize = 32;
 const SAMPLE_RATE: f64 = 22_050.0;

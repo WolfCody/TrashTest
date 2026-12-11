@@ -65,6 +65,20 @@ class HolyCGameFeatureTests(unittest.TestCase):
         for name in ("BOLT", "ORB", "ARC", "SHARD", "FLAME", "FROST", "MET", "ZAP", "VOID"):
             self.assertIn(f'DrawText("{name}"', self.render)
 
+    def test_weapon_evolutions_require_max_weapon_and_paired_passive(self) -> None:
+        self.assertIn("I64 WeaponEvolutionPassive(I64 weaponId)", self.game)
+        self.assertIn("I64 TryWeaponEvolution()", self.game)
+        self.assertIn("weapons[weaponId].level >= 5", self.game)
+        self.assertIn("passives[passiveId].level >= 2", self.game)
+        self.assertIn("weapons[weaponId].evolved = 1", self.game)
+        self.assertIn("I64 evolutionCount;", self.types)
+        self.assertIn("game.evolutionCount >= 1", (SRC / "15_run_director.HC").read_text(encoding="utf-8"))
+        self.assertIn("game.chestBannerState = 100 + weaponId", self.game)
+        self.assertIn("weapons[8].evolved != 0) sparks[slot].pierce = 8", self.game)
+        self.assertIn("WEAPON EVOLVED", self.render)
+        self.assertIn("SINGULARITY", self.render)
+        self.assertIn("assert(game.chestBannerState == 101);", self.native_smoke)
+
     def test_frost_meteor_and_chain_weapons_have_real_effects(self) -> None:
         self.assertIn("enemies[i].slowWait = slowSeconds", self.game)
         self.assertIn("enemySpeed = enemySpeed * 0.42", self.game)

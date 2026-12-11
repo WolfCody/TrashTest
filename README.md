@@ -78,7 +78,7 @@ N = all first-party non-HolyC gameplay/runtime source under app/src/main
 HolyC gameplay/runtime share = 100 * H / (H + N)
 ```
 
-CI enforces `python3 scripts/holyc_sloc.py --min-holyc-pct 75`. Rust gameplay
+CI enforces `python3 scripts/holyc_sloc.py --min-holyc-pct 90`. Rust gameplay
 code is counted as non-HolyC automatically; only the exact Rust audio DSP file
 is allowlisted as platform glue. The platform allowlist is intentionally
 restricted to SDL/Android lifecycle and device I/O, Aiwnios ABI marshalling,

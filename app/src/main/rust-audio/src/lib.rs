@@ -346,7 +346,7 @@ mod runtime_path_tests {
             .lines()
             .filter_map(|line| {
                 line.trim()
-                    .strip_prefix("#include \\"T:/")
+                    .strip_prefix("#include \"T:/")
                     .and_then(|path| path.strip_suffix('"'))
                     .filter(|path| path.starts_with("TrashSurvivors/src/"))
             })

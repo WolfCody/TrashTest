@@ -9,7 +9,6 @@
 #include <sys/stat.h>
 #endif
 
-#include <math.h>
 #include <stdint.h>
 #include <string.h>
 

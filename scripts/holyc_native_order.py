@@ -24,6 +24,7 @@ SOURCE_FILES = (
     "15_run_director.HC",
     "20_game.HC",
     "30_render.HC",
+    "90_launcher.HC",
     "99_entry.HC",
 )
 FUNCTION_PATTERN = re.compile(

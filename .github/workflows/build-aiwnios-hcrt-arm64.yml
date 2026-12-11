@@ -341,28 +341,36 @@ jobs:
 
       - name: Verify native HolyC boot assets are packaged
         run: |
+          set -euo pipefail
           APK="artifacts/game-aiwnios-experimental.apk"
           test -s "$APK"
-          for asset in \\
-            "TrashSurvivors/AiwniosGameBoot.HC" \\
-            "TrashSurvivors/src/00_types.HC" \\
-            "TrashSurvivors/src/01_platform.HC" \\
-            "TrashSurvivors/src/10_primitives.HC" \\
-            "TrashSurvivors/src/15_run_director.HC" \\
-            "TrashSurvivors/src/20_game.HC" \\
-            "TrashSurvivors/src/30_render.HC" \\
-            "TrashSurvivors/src/90_launcher.HC" \\
-            "TrashSurvivors/src/99_entry.HC"; do
-            unzip -Z1 "$APK" | grep -Fxq "assets/T/$asset" || {
-              echo "Native HolyC boot asset is missing from APK: $asset" >&2
+          expected_assets=(
+            "TrashSurvivors/AiwniosGameBoot.HC"
+            "TrashSurvivors/src/00_types.HC"
+            "TrashSurvivors/src/01_platform.HC"
+            "TrashSurvivors/src/10_primitives.HC"
+            "TrashSurvivors/src/15_run_director.HC"
+            "TrashSurvivors/src/20_game.HC"
+            "TrashSurvivors/src/30_render.HC"
+            "TrashSurvivors/src/90_launcher.HC"
+            "TrashSurvivors/src/99_entry.HC"
+          )
+          APK_ENTRIES="$RUNNER_TEMP/aiwnios-apk-entries.txt"
+          unzip -Z1 "$APK" > "$APK_ENTRIES"
+          for asset in "${expected_assets[@]}"; do
+            apk_path="assets/T/$asset"
+            if ! grep -Fxq "$apk_path" "$APK_ENTRIES"; then
+              echo "Native HolyC boot asset is missing from APK: $apk_path" >&2
               exit 1
-            }
-            unzip -p "$APK" "assets/T/$asset" | grep -q . || {
-              echo "Native HolyC boot asset is empty in APK: $asset" >&2
+            fi
+            byte_count="$(unzip -p "$APK" "$apk_path" | wc -c)"
+            if [ "$byte_count" -le 0 ]; then
+              echo "Native HolyC boot asset is empty in APK: $apk_path" >&2
               exit 1
-            }
+            fi
+            echo "Verified $apk_path ($byte_count bytes)"
           done
-          echo "All native HolyC boot modules are present in the experimental APK."
+          echo "All native HolyC boot modules are present and non-empty in the experimental APK."
 
       - name: Verify Android 16-KiB ELF and APK alignment
         run: |

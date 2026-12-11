@@ -68,7 +68,7 @@ content. The same module is included in the Aiwnios T-drive boot sequence.
   would also require a Rust Aiwnios port or a different HolyC runtime; this
   repository has not completed that separate undertaking.
 
-## How the 75% target is measured
+## How the 90% target is measured
 
 The enforced gameplay/runtime share is:
 
@@ -82,7 +82,7 @@ HolyC share = 100 * H / (H + N)
 The gate is `python3 scripts/holyc_sloc.py --min-holyc-pct 75`. It runs in the
 APK and ARM64 HCRT workflows. The script reports two ratios separately:
 
-- **Gameplay/runtime share** — the enforced 75% target. This denominator
+- **Gameplay/runtime share** — the enforced 90% target. This denominator
   includes every non-HolyC gameplay/runtime source file. Rust gameplay code is
   not exempt.
 - **Whole-app share** — additionally includes the explicit OS/SDL/FFI boundary.

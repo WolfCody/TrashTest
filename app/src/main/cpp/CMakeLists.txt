@@ -7,11 +7,36 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 # The Android target is intentionally AArch64-only. Rust is a platform-layer
 # static library; gameplay and game-state code remain in HolyC.
-if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+if(DEFINED ANDROID_ABI)
+    set(TRASH_ANDROID_ABI "${ANDROID_ABI}")
+else()
+    set(TRASH_ANDROID_ABI "${CMAKE_ANDROID_ARCH_ABI}")
+endif()
+if(NOT TRASH_ANDROID_ABI STREQUAL "arm64-v8a")
     message(FATAL_ERROR "Trash Survivors currently supports only Android arm64-v8a.")
 endif()
 
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
+if(NOT CMAKE_ANDROID_NDK OR NOT CMAKE_SYSTEM_VERSION MATCHES "^[0-9]+$")
+    message(FATAL_ERROR "The Android NDK root and numeric API level are required for the Rust linker.")
+endif()
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    set(RUST_NDK_HOST windows-x86_64)
+elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    if(CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+        set(RUST_NDK_HOST darwin-arm64)
+    else()
+        set(RUST_NDK_HOST darwin-x86_64)
+    endif()
+else()
+    set(RUST_NDK_HOST linux-x86_64)
+endif()
+set(RUST_ANDROID_LINKER
+    "${CMAKE_ANDROID_NDK}/toolchains/llvm/prebuilt/${RUST_NDK_HOST}/bin/aarch64-linux-android${CMAKE_SYSTEM_VERSION}-clang")
+if(NOT EXISTS "${RUST_ANDROID_LINKER}")
+    message(FATAL_ERROR "NDK AArch64 API-level linker not found: ${RUST_ANDROID_LINKER}")
+endif()
+
 set(RUST_AUDIO_DIR "${CMAKE_CURRENT_LIST_DIR}/../rust-audio")
 set(RUST_AUDIO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/rust-audio-target")
 set(RUST_AUDIO_LIBRARY "${RUST_AUDIO_TARGET_DIR}/aarch64-linux-android/release/libtrash_audio.a")
@@ -19,7 +44,7 @@ add_custom_command(
     OUTPUT "${RUST_AUDIO_LIBRARY}"
     COMMAND "${CMAKE_COMMAND}" -E env
         "CARGO_TARGET_DIR=${RUST_AUDIO_TARGET_DIR}"
-        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${CMAKE_C_COMPILER}"
+        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=${RUST_ANDROID_LINKER}"
         "RUSTFLAGS=-C relocation-model=pic"
         "${CARGO_EXECUTABLE}" build
             --manifest-path "${RUST_AUDIO_DIR}/Cargo.toml"

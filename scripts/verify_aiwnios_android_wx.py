@@ -75,6 +75,9 @@ def main() -> None:
             "Android memfd alias mapper is missing")
     require("MFD_CLOEXEC | MFD_EXEC" in wx_inc,
             "memfd executable intent is not explicit")
+    for stage in ("memfd_create_exec", "ftruncate", "mmap_rw_alias", "mmap_rx_alias"):
+        require(stage in wx_inc and "AIWN_ANDROID_WX_LOG" in wx_inc,
+                f"Android dual-map failure logging is missing for {stage}")
     require("PROT_READ | PROT_WRITE, MAP_SHARED" in wx_inc and
             "PROT_READ | PROT_EXEC, MAP_SHARED" in wx_inc,
             "memfd does not create separate RW and RX aliases")

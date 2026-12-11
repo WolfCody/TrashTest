@@ -41,6 +41,7 @@ void PlatformLine(double x1, double y1, double x2, double y2,
 
 int main(void)
 {
+    int evolution_index = 0;
     GameInit();
     assert(game.level == 1);
     assert(game.hp == 100.0);
@@ -210,26 +211,26 @@ int main(void)
     /* All eight recipes can evolve through successive treasure pickups. */
     GameReset();
     game.audioEnabled = 0;
-    i = 1;
-    while (i < 9) {
-        weapons[i].level = 5;
-        i++;
+    evolution_index = 1;
+    while (evolution_index < 9) {
+        weapons[evolution_index].level = 5;
+        evolution_index++;
     }
-    i = 0;
-    while (i < 5) {
-        passives[i].level = 2;
-        i++;
+    evolution_index = 0;
+    while (evolution_index < 5) {
+        passives[evolution_index].level = 2;
+        evolution_index++;
     }
-    i = 0;
-    while (i < 8) {
+    evolution_index = 0;
+    while (evolution_index < 8) {
         SpawnChest(0.0, 0.0);
         UpdateChests();
-        i++;
+        evolution_index++;
     }
-    i = 1;
-    while (i < 9) {
-        assert(weapons[i].evolved == 1);
-        i++;
+    evolution_index = 1;
+    while (evolution_index < 9) {
+        assert(weapons[evolution_index].evolved == 1);
+        evolution_index++;
     }
     assert(game.evolutionCount == 8);
 

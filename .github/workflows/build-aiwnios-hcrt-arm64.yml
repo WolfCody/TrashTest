@@ -55,8 +55,8 @@ jobs:
       - name: Checkout game repository
         uses: actions/checkout@v4
 
-      - name: Enforce 75% HolyC gameplay/runtime SLOC
-        run: python3 scripts/holyc_sloc.py --min-holyc-pct 75
+      - name: Enforce 90% HolyC gameplay/runtime SLOC
+        run: python3 scripts/holyc_sloc.py --min-holyc-pct 90
 
       - name: Verify native Aiwnios function ordering
         run: python3 scripts/holyc_native_order.py --src src
@@ -172,6 +172,7 @@ jobs:
           test -s "$ANDROID_T/Src/KernelA.HH"
           test -d "$ANDROID_T/God"
           test -s "$ANDROID_T/TrashSurvivors/AiwniosGameBoot.HC"
+          test -s "$ANDROID_T/TrashSurvivors/src/90_launcher.HC"
           test "$(find "$ANDROID_T/TrashSurvivors/src" -maxdepth 1 -name '*.HC' | wc -l)" -eq 8
           du -sh "$ANDROID_T"
 
@@ -337,6 +338,31 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk artifacts/game-aiwnios-experimental.apk
           test -s artifacts/game-aiwnios-experimental.apk
           sha256sum artifacts/game-aiwnios-experimental.apk
+
+      - name: Verify native HolyC boot assets are packaged
+        run: |
+          APK="artifacts/game-aiwnios-experimental.apk"
+          test -s "$APK"
+          for asset in \\
+            "TrashSurvivors/AiwniosGameBoot.HC" \\
+            "TrashSurvivors/src/00_types.HC" \\
+            "TrashSurvivors/src/01_platform.HC" \\
+            "TrashSurvivors/src/10_primitives.HC" \\
+            "TrashSurvivors/src/15_run_director.HC" \\
+            "TrashSurvivors/src/20_game.HC" \\
+            "TrashSurvivors/src/30_render.HC" \\
+            "TrashSurvivors/src/90_launcher.HC" \\
+            "TrashSurvivors/src/99_entry.HC"; do
+            unzip -Z1 "$APK" | grep -Fxq "assets/T/$asset" || {
+              echo "Native HolyC boot asset is missing from APK: $asset" >&2
+              exit 1
+            }
+            unzip -p "$APK" "assets/T/$asset" | grep -q . || {
+              echo "Native HolyC boot asset is empty in APK: $asset" >&2
+              exit 1
+            }
+          done
+          echo "All native HolyC boot modules are present in the experimental APK."
 
       - name: Verify Android 16-KiB ELF and APK alignment
         run: |

@@ -32,6 +32,9 @@ jobs:
       - name: Test the Rust platform audio mixer
         run: cargo test --manifest-path app/src/main/rust-audio/Cargo.toml
 
+      - name: Test the Aiwnios Rust feature gate
+        run: cargo test --manifest-path app/src/main/rust-audio/Cargo.toml --features aiwnios-runtime
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:

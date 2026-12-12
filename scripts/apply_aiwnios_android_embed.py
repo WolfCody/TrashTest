@@ -202,28 +202,54 @@ static int aiwnios_game_symbols_registered;
     )
     replace_once(
         main,
-        '''    done = 1;
+        '''static void AiwniosBye() {
+  static int64_t done = 0;
+  if (!done) {
+    done = 1;
     AiwniosTUIDisable();
-''',
-        '''    done = 1;
-#if defined(AIWN_EMBEDDED_RUNTIME)
+    DeinitVideo();
+    DeinitSound();
+    SDL_Quit();
+    // SDL cleanup can still leave a worker core winding down or an SDL thread
+    // holding a lock; returning from main/atexit has been observed to hang with
+    // the window already gone.  Once the surfaces are released, terminate the
+    // process outright so a close always completes.
+#if defined(_WIN32) || defined(WIN32)
+    while (1)
+      TerminateProcess(GetCurrentProcess(), (UINT)quit_code);
+#else
     fflush(NULL);
-    return; /* SDL/audio lifecycle belongs to the embedding host. */
-#else
-    AiwniosTUIDisable();
-''',
-    )
-    replace_once(
-        main,
-        '''    fflush(NULL);
-    _Exit((int)quit_code);
-''',
-        '''    fflush(NULL);
-#if defined(AIWN_EMBEDDED_RUNTIME)
-    return; /* The Android host owns the process lifetime. */
-#else
     _Exit((int)quit_code);
 #endif
+  }
+}
+''',
+        '''static void AiwniosBye() {
+  static int64_t done = 0;
+  if (!done) {
+    done = 1;
+#if defined(AIWN_EMBEDDED_RUNTIME)
+    /* SDL and audio are owned by the embedding Android host. */
+    fflush(NULL);
+#else
+    AiwniosTUIDisable();
+    DeinitVideo();
+    DeinitSound();
+    SDL_Quit();
+    // SDL cleanup can still leave a worker core winding down or an SDL thread
+    // holding a lock; returning from main/atexit has been observed to hang with
+    // the window already gone.  Once the surfaces are released, terminate the
+    // process outright so a close always completes.
+#if defined(_WIN32) || defined(WIN32)
+    while (1)
+      TerminateProcess(GetCurrentProcess(), (UINT)quit_code);
+#else
+    fflush(NULL);
+    _Exit((int)quit_code);
+#endif
+#endif
+  }
+}
 ''',
     )
     replace_once(

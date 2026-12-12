@@ -54,8 +54,8 @@ def transpile(source: str) -> str:
     # transpiler instead needs ordinary declarations for the same host ABI.
     # Strip only the import keyword; FUNCTION_RE then emits typed C prototypes.
     source = re.sub(
-        r"(?m)^([ \\t]*)import[ \\t]+(?=(?:U0|I64|F64|U8)\\b)",
-        r"\\1",
+        r"(?m)^([ \t]*)import[ \t]+(?=(?:U0|I64|F64|U8)\b)",
+        r"\1",
         source,
     )
     source = CLASS_RE.sub(

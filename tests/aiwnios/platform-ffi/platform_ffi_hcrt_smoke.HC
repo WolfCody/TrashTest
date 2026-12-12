@@ -22,3 +22,4 @@ PlatformPresent();
 PlatformShutdown();
 
 "AIWNIOS_ARM64_PLATFORM_FFI_HCRT_SCRIPT_FINISHED\n";
+ExitAiwnios(0);

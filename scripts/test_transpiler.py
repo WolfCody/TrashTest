@@ -43,6 +43,21 @@ F64 Distance(F64 x, F64 y) {
         self.assertNotIn("Sqrt(", generated)
         self.assertNotIn("Cos(", generated)
 
+    def test_import_declarations_become_host_c_prototypes(self):
+        source = """
+import I64 PlatformStart();
+import U0 PlatformShutdown();
+import F64 PlatformWidth();
+import I64 PlatformPollEvent(I64 *kind, F64 *x);
+"""
+        generated = transpile(source)
+
+        self.assertIn("int64_t PlatformStart(void);", generated)
+        self.assertIn("void PlatformShutdown(void);", generated)
+        self.assertIn("double PlatformWidth(void);", generated)
+        self.assertIn("int64_t PlatformPollEvent(int64_t *kind, double *x);", generated)
+        self.assertNotIn("import ", generated)
+
     def test_string_literals_are_not_rewritten_inside_arguments(self):
         source = '''
 U0 LogMessage(U8 *message) { }

@@ -64,7 +64,7 @@ jobs:
       - name: Install native Aiwnios build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev python3 binutils
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev python3 binutils gdb
 
       - name: Fetch pinned Aiwnios source
         env:
@@ -153,6 +153,50 @@ jobs:
             exit 1
           fi
 
+      - name: Exercise registered platform imports through ARM64 HCRT
+        run: |
+          set -euo pipefail
+          AIWNIOS_SOURCE="$RUNNER_TEMP/Aiwnios"
+          BUILD="$RUNNER_TEMP/aiwnios-arm64-hcrt"
+          TEST_ROOT="$RUNNER_TEMP/aiwnios-arm64-test-drive"
+          FFI_DRIVE="$RUNNER_TEMP/aiwnios-platform-ffi-drive"
+
+          # Build the embedded-library variant and execute its real MIR JIT
+          # against the same HCRT produced and exercised above.
+          python3 scripts/apply_aiwnios_android_embed.py "$AIWNIOS_SOURCE"
+
+          mkdir -p "$FFI_DRIVE/TrashSurvivors/src"
+          cp "$BUILD/HCRT2.BIN" "$BUILD/HCRT2.DBG.Z" "$FFI_DRIVE/"
+          cp -R "$TEST_ROOT/Src" "$FFI_DRIVE/Src"
+          cp -R "$TEST_ROOT/God" "$FFI_DRIVE/God"
+          cp "$TEST_ROOT/Headers.HH" "$FFI_DRIVE/Headers.HH"
+          cp src/01_platform.HC "$FFI_DRIVE/TrashSurvivors/src/01_platform.HC"
+          cp tests/aiwnios/platform-ffi/platform_ffi_hcrt_smoke.HC "$FFI_DRIVE/"
+
+          cmake -S tests/aiwnios/platform-ffi \
+            -B "$RUNNER_TEMP/aiwnios-platform-ffi-build" \
+            -DAIWNIOS_SOURCE_DIR="$AIWNIOS_SOURCE" \
+            -DTRASH_REPOSITORY_ROOT="$GITHUB_WORKSPACE" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/aiwnios-platform-ffi-build" \
+            --target aiwnios-platform-ffi-smoke --parallel 2
+
+          # Keep a native backtrace in the CI log if the HCRT/JIT aborts.
+          set +e
+          timeout 120s gdb --batch \
+            -ex "set pagination off" \
+            -ex run \
+            -ex "thread apply all bt full" \
+            --args "$RUNNER_TEMP/aiwnios-platform-ffi-build/aiwnios-platform-ffi-smoke" \
+              "$FFI_DRIVE" 2>&1 | tee "$BUILD/platform-ffi-smoke.log"
+          smoke_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$smoke_status" -ne 0 ]; then
+            echo "ARM64 HCRT platform FFI smoke/debugger exited unsuccessfully." >&2
+            exit "$smoke_status"
+          fi
+          grep -q "AIWNIOS_ARM64_PLATFORM_FFI_HCRT_SMOKE_OK" "$BUILD/platform-ffi-smoke.log"
+
       - name: Stage the tested Aiwnios T drive for Android
         run: |
           set -euo pipefail
@@ -185,6 +229,7 @@ jobs:
             echo "hcrt=HCRT2.BIN"
             echo "smoke=AIWNIOS_ARM64_HCRT_SMOKE_OK"
             echo "game_smoke=AIWNIOS_ARM64_GAME_HCRT_SMOKE_OK"
+            echo "platform_ffi_smoke=AIWNIOS_ARM64_PLATFORM_FFI_HCRT_SMOKE_OK"
             echo "smoke_policy=no ERROR or File not found diagnostics"
             cat "$BUILD/hcrt-sha256.txt"
           } > "$BUILD/HCRT-MANIFEST.txt"

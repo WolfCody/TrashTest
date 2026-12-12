@@ -64,7 +64,7 @@ jobs:
       - name: Install native Aiwnios build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev python3 binutils
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev python3 binutils gdb
 
       - name: Fetch pinned Aiwnios source
         env:
@@ -181,13 +181,18 @@ jobs:
           cmake --build "$RUNNER_TEMP/aiwnios-platform-ffi-build" \
             --target aiwnios-platform-ffi-smoke --parallel 2
 
+          # Keep a native backtrace in the CI log if the HCRT/JIT aborts.
           set +e
-          timeout 120s "$RUNNER_TEMP/aiwnios-platform-ffi-build/aiwnios-platform-ffi-smoke" \
-            "$FFI_DRIVE" 2>&1 | tee "$BUILD/platform-ffi-smoke.log"
+          timeout 120s gdb --batch \
+            -ex "set pagination off" \
+            -ex run \
+            -ex "thread apply all bt full" \
+            --args "$RUNNER_TEMP/aiwnios-platform-ffi-build/aiwnios-platform-ffi-smoke" \
+              "$FFI_DRIVE" 2>&1 | tee "$BUILD/platform-ffi-smoke.log"
           smoke_status=${PIPESTATUS[0]}
           set -e
           if [ "$smoke_status" -ne 0 ]; then
-            echo "ARM64 HCRT platform FFI smoke exited unsuccessfully." >&2
+            echo "ARM64 HCRT platform FFI smoke/debugger exited unsuccessfully." >&2
             exit "$smoke_status"
           fi
           grep -q "AIWNIOS_ARM64_PLATFORM_FFI_HCRT_SMOKE_OK" "$BUILD/platform-ffi-smoke.log"

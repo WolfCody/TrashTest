@@ -65,16 +65,6 @@ void PlatformAudioTone(int64_t midi_note, int64_t duration_ms,
 {
     if (g_audio_device == 0) return;
 
-    if (midi_note < 24) midi_note = 24;
-    if (midi_note > 108) midi_note = 108;
-    if (duration_ms < 24) duration_ms = 24;
-    if (duration_ms > 5000) duration_ms = 5000;
-    if (volume < 0) volume = 0;
-    if (volume > 100) volume = 100;
-    if (waveform < 0) waveform = 0;
-    if (waveform > 3) waveform = 3;
-    if (volume == 0) return;
-
     SDL_LockAudioDevice(g_audio_device);
     trash_audio_tone(midi_note, duration_ms, volume, waveform);
     SDL_UnlockAudioDevice(g_audio_device);

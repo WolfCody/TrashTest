@@ -40,7 +40,32 @@ pub extern "C" fn trash_audio_reset() {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct ToneParams {
+    midi_note: i64,
+    duration_ms: i64,
+    volume: i64,
+    waveform: i32,
+}
+
+impl ToneParams {
+    fn normalize(midi_note: i64, duration_ms: i64, volume: i64, waveform: i64) -> Option<Self> {
+        let volume = volume.clamp(0, 100);
+        if volume == 0 {
+            return None;
+        }
+
+        Some(Self {
+            midi_note: midi_note.clamp(24, 108),
+            duration_ms: duration_ms.clamp(24, 5_000),
+            volume,
+            waveform: waveform.clamp(0, 3) as i32,
+        })
+    }
+}
+
 /// Queue a tone. SDL_LockAudioDevice at the C boundary serializes this with rendering.
+/// Parameter policy lives here so every host implementation has identical bounds.
 #[no_mangle]
 pub extern "C" fn trash_audio_tone(
     midi_note: i64,
@@ -48,15 +73,11 @@ pub extern "C" fn trash_audio_tone(
     volume: i64,
     waveform: i64,
 ) {
-    let midi_note = midi_note.clamp(24, 108);
-    let duration_ms = duration_ms.clamp(24, 5_000);
-    let volume = volume.clamp(0, 100);
-    let waveform = waveform.clamp(0, 3) as i32;
-    if volume == 0 {
+    let Some(params) = ToneParams::normalize(midi_note, duration_ms, volume, waveform) else {
         return;
-    }
+    };
 
-    let frequency = 440.0 * 2.0_f64.powf((midi_note as f64 - 69.0) / 12.0);
+    let frequency = 440.0 * 2.0_f64.powf((params.midi_note as f64 - 69.0) / 12.0);
     let voices = core::ptr::addr_of_mut!(VOICES).cast::<Voice>();
     let mut selected = None;
     let mut shortest = f64::MAX;
@@ -75,14 +96,14 @@ pub extern "C" fn trash_audio_tone(
 
     if let Some(index) = selected {
         let voice = unsafe { &mut *voices.add(index) };
-        let total = duration_ms as f64 / 1_000.0;
+        let total = params.duration_ms as f64 / 1_000.0;
         *voice = Voice {
             phase: 0.0,
             phase_step: frequency / SAMPLE_RATE,
             remaining: total,
             total,
-            gain: (volume as f64 / 100.0) * 0.19,
-            waveform,
+            gain: (params.volume as f64 / 100.0) * 0.19,
+            waveform: params.waveform,
             active: true,
         };
     }
@@ -143,6 +164,48 @@ pub unsafe extern "C" fn trash_audio_render(output: *mut i16, sample_count: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tone_parameters_preserve_values_inside_the_supported_range() {
+        assert_eq!(
+            ToneParams::normalize(69, 500, 70, 2),
+            Some(ToneParams {
+                midi_note: 69,
+                duration_ms: 500,
+                volume: 70,
+                waveform: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn tone_parameters_clamp_both_extremes() {
+        assert_eq!(
+            ToneParams::normalize(i64::MIN, i64::MIN, 1, i64::MIN),
+            Some(ToneParams {
+                midi_note: 24,
+                duration_ms: 24,
+                volume: 1,
+                waveform: 0,
+            })
+        );
+        assert_eq!(
+            ToneParams::normalize(i64::MAX, i64::MAX, i64::MAX, i64::MAX),
+            Some(ToneParams {
+                midi_note: 108,
+                duration_ms: 5_000,
+                volume: 100,
+                waveform: 3,
+            })
+        );
+    }
+
+    #[test]
+    fn tone_parameters_drop_muted_or_negative_volume() {
+        assert_eq!(ToneParams::normalize(69, 500, 0, 0), None);
+        assert_eq!(ToneParams::normalize(69, 500, -1, 0), None);
+        assert_eq!(ToneParams::normalize(69, 500, i64::MIN, 0), None);
+    }
 
     #[test]
     fn tone_renders_samples_and_reset_mutes_the_bus() {

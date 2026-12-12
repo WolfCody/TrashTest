@@ -26,9 +26,11 @@ a Rust replacement passes the same startup, input, audio and shutdown checks.
 
 `app/src/main/rust-audio` contains the allocation-free audio DSP/mixer and the
 feature-gated Aiwnios Android bootstrap. HolyC still schedules notes and
-chooses MIDI note, duration, volume, waveform and sound-event timing. SDL C
-opens/closes the Android audio device and locks its callback; Rust renders the
-samples and manages the 32-voice synth bus.
+chooses MIDI note, duration, volume, waveform and sound-event timing. The
+Rust mixer owns the shared MIDI/duration/volume/waveform bounds so alternate
+hosts cannot silently apply different tone policy. SDL C opens/closes the
+Android audio device and locks its callback; Rust renders the samples and
+manages the 32-voice synth bus.
 
 The crate builds as an Android `staticlib` for
 `aarch64-linux-android`. The C boundary calls three stable audio C ABI

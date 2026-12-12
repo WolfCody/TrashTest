@@ -1,6 +1,8 @@
+// The production platform source intentionally has no prototypes in runtime
+// mode: the embedded host registered these names before compiling this file.
 #include "T:/TrashSurvivors/src/01_platform.HC"
 
-// These calls must resolve through the registered C imports. The host runner
+// These calls resolve through the registered Aiwnios host-export table. The host runner
 // validates every argument and the values written through the event pointers.
 I64 eventKind = 0;
 I64 pointer = 0;

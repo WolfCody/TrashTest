@@ -145,7 +145,7 @@ int main(int argc, char **argv)
     }
 
     char *aiwnios_argv[] = {
-        (char *)"aiwnios",
+        argv[0],
         (char *)"-d",
         (char *)"-c",
         (char *)"-t",

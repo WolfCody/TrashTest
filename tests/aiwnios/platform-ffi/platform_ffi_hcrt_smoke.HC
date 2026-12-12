@@ -1,3 +1,5 @@
+// The production platform source intentionally has no prototypes in runtime
+// mode: the embedded host registered these names before compiling this file.
 #include "T:/TrashSurvivors/src/01_platform.HC"
 
 // These calls must resolve through the registered C imports. The host runner

@@ -420,8 +420,10 @@ The script calls all eleven registered `Platform*` imports. The host verifies
 the calls and checks the STK ABI end to end: integer arguments, F64 arguments
 and return-value round trips, and pointer writes from `PlatformPollEvent`
 observed by a subsequent HolyC-to-C call. It also verifies present/shutdown
-calls and a clean Aiwnios return. The existing gameplay smoke and both Android
-APK paths remain unchanged.
+calls and a clean headless command-line exit. In embedded Android mode,
+Aiwnios does not tear down SDL/audio owned by the Android host; command-line
+smoke runs still terminate explicitly so the host-side ABI assertions execute.
+The existing gameplay smoke and both Android APK paths remain unchanged.
 
 This is an ARM64 Linux HCRT/JIT/FFI integration check, not a substitute for
 launching the experimental APK on a physical Android device. Android JIT

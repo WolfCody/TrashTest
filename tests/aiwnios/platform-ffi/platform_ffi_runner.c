@@ -137,10 +137,28 @@ static void verify_calls(void)
     expect(ticks_calls == 1, "PlatformTicksMs must be called exactly once");
 }
 
+static void verify_on_process_exit(void)
+{
+    verify_calls();
+    if (failures != 0) {
+        fprintf(stderr, "ARM64 HCRT platform FFI smoke: %d assertion(s) failed\\n",
+                failures);
+        fflush(NULL);
+        _Exit(EXIT_FAILURE);
+    }
+
+    puts("AIWNIOS_ARM64_PLATFORM_FFI_HCRT_SMOKE_OK");
+    fflush(NULL);
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 2 || argv[1] == NULL || argv[1][0] == '\0') {
-        fprintf(stderr, "usage: %s AIWNIOS_TEST_T_DRIVE\n", argv[0]);
+    if (argc != 2 || argv[1] == NULL || argv[1][0] == '\\0') {
+        fprintf(stderr, "usage: %s AIWNIOS_TEST_T_DRIVE\\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    if (atexit(verify_on_process_exit) != 0) {
+        fputs("Could not register platform FFI verification callback\\n", stderr);
         return EXIT_FAILURE;
     }
 
@@ -156,14 +174,5 @@ int main(int argc, char **argv)
 
     const int runtime_status = AiwniosMain(6, aiwnios_argv);
     expect(runtime_status == 0, "AiwniosMain must return success after the HCRT script");
-    verify_calls();
-
-    if (failures != 0) {
-        fprintf(stderr, "ARM64 HCRT platform FFI smoke: %d assertion(s) failed\n",
-                failures);
-        return EXIT_FAILURE;
-    }
-
-    puts("AIWNIOS_ARM64_PLATFORM_FFI_HCRT_SMOKE_OK");
     return EXIT_SUCCESS;
 }

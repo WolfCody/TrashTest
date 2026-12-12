@@ -407,6 +407,29 @@ round-trips, pointer writes, one present frame and shutdown. This should be adde
 as a dedicated bridge test before treating the Android FFI path as fully covered.
 It is not a reason to rewrite the ABI speculatively or to alter gameplay HolyC.
 
+## ARM64 HCRT-to-platform FFI integration smoke — 2026-12-12
+
+The ARM64 HCRT workflow now has a second, independent integration test for the
+registered platform imports. Unlike the game smoke (which deliberately provides
+HolyC platform stubs), this test builds the pinned Aiwnios source as the same
+embedded static-library shape used by Android, starts its real MIR JIT, and
+executes a small HolyC script against the production
+`AiwniosRegisterGameSymbols` and `aiwnios_game_symbols.c` bridge.
+
+The script calls all eleven registered `Platform*` imports. The host verifies
+the calls and checks the STK ABI end to end: integer arguments, F64 arguments
+and return-value round trips, and pointer writes from `PlatformPollEvent`
+observed by a subsequent HolyC-to-C call. It also verifies present/shutdown
+calls and a clean Aiwnios return. The existing gameplay smoke and both Android
+APK paths remain unchanged.
+
+This is an ARM64 Linux HCRT/JIT/FFI integration check, not a substitute for
+launching the experimental APK on a physical Android device. Android JIT
+permissions, SDL Activity lifecycle, touch, audio-device behavior and
+pause/resume still require device validation.
+
+---
+
 ## Android ARM64 dual-map W^X port — 2026-12-11
 
 The earlier Android patch protected only MIR's default allocator. The pinned Aiwnios

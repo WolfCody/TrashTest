@@ -19,19 +19,24 @@ class AndroidBootstrapTests(unittest.TestCase):
         main_block = manifest.split('android:name=".MainActivity"', 1)[1].split("/>", 1)[0]
         self.assertNotIn("android.intent.action.MAIN", main_block)
 
-    def test_runtime_assets_are_installed_before_sdl_activity_is_started(self):
+    def test_runtime_assets_are_installed_off_main_thread_before_sdl_starts(self):
         bootstrap = (JAVA_ROOT / "AiwniosBootstrapActivity.java").read_text(encoding="utf-8")
         main = (JAVA_ROOT / "MainActivity.java").read_text(encoding="utf-8")
-        install = bootstrap.index("AiwniosAssetInstaller.install(this)")
-        launch = bootstrap.index("launchGame();", install)
+        submit = bootstrap.index("INSTALL_EXECUTOR.execute")
+        install = bootstrap.index("AiwniosAssetInstaller.install(getApplicationContext())")
+        post = bootstrap.index("mainThread.post", install)
+        launch = bootstrap.index("launchGame();", post)
         start_activity = bootstrap.index("startActivity(intent)", launch)
         failure_catch = bootstrap.index("catch (Exception error)")
         failure_screen = bootstrap.index("showFailure(error)", failure_catch)
-        self.assertLess(install, launch)
+        self.assertLess(submit, install)
+        self.assertLess(install, post)
+        self.assertLess(post, launch)
         self.assertLess(launch, start_activity)
         self.assertLess(failure_catch, failure_screen)
         self.assertNotIn("AiwniosAssetInstaller.install", main)
         self.assertIn("super.onCreate(savedInstanceState)", main)
+        self.assertIn("showPreparing()", bootstrap)
 
     def test_failed_asset_install_does_not_start_sdl(self):
         bootstrap = (JAVA_ROOT / "AiwniosBootstrapActivity.java").read_text(encoding="utf-8")

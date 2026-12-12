@@ -7,7 +7,7 @@
 
 The launcher now uses a separate `AiwniosBootstrapActivity`:
 
-1. It installs and validates the complete T: drive before the SDL Activity class is loaded.
+1. It shows a preparation screen and installs and validates the complete T: drive on a serialized background worker, avoiding a long filesystem copy on Android's UI thread.
 2. Only after the asset install succeeds does it launch `MainActivity`.
 3. If installation fails, the bootstrap activity displays the actual exception and does not start SDL with a partial runtime.
 

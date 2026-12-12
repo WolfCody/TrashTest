@@ -3,12 +3,18 @@ package com.wolfcody.trashsurvivors;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Installs and verifies the Aiwnios runtime before the SDL Activity class is loaded.
@@ -19,6 +25,9 @@ import android.widget.TextView;
  */
 public final class AiwniosBootstrapActivity extends Activity {
     private static final String TAG = "AiwniosBootstrap";
+    private static final ExecutorService INSTALL_EXECUTOR =
+            Executors.newSingleThreadExecutor();
+    private final Handler mainThread = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,14 +40,22 @@ public final class AiwniosBootstrapActivity extends Activity {
             return;
         }
 
-        try {
-            AiwniosAssetInstaller.install(this);
-            Log.i(TAG, "AIWNIOS_STAGE=bootstrap_assets_ready");
-            launchGame();
-        } catch (Exception error) {
-            Log.e(TAG, "AIWNIOS_STAGE=bootstrap_failed", error);
-            showFailure(error);
-        }
+        showPreparing();
+        INSTALL_EXECUTOR.execute(() -> {
+            try {
+                AiwniosAssetInstaller.install(getApplicationContext());
+                mainThread.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Log.i(TAG, "AIWNIOS_STAGE=bootstrap_assets_ready");
+                    launchGame();
+                });
+            } catch (Exception error) {
+                Log.e(TAG, "AIWNIOS_STAGE=bootstrap_failed", error);
+                mainThread.post(() -> {
+                    if (!isFinishing() && !isDestroyed()) showFailure(error);
+                });
+            }
+        });
     }
 
     private void launchGame() {
@@ -46,6 +63,31 @@ public final class AiwniosBootstrapActivity extends Activity {
         Intent intent = new Intent(this, MainActivity.class);
         startActivity(intent);
         finish();
+    }
+
+    private void showPreparing() {
+        int padding = (int) (24.0f * getResources().getDisplayMetrics().density);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(padding, padding, padding, padding);
+
+        TextView title = new TextView(this);
+        title.setText("Preparing HolyC runtime");
+        title.setTextSize(22);
+        content.addView(title);
+
+        ProgressBar progress = new ProgressBar(this);
+        progress.setIndeterminate(true);
+        content.addView(progress);
+
+        TextView detail = new TextView(this);
+        detail.setText("Installing and verifying game files. This may take a moment.");
+        detail.setTextSize(14);
+        detail.setPadding(0, padding / 2, 0, 0);
+        content.addView(detail);
+
+        setContentView(content);
     }
 
     private void showFailure(Exception error) {

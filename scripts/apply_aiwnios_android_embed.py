@@ -202,6 +202,19 @@ static int aiwnios_game_symbols_registered;
     )
     replace_once(
         main,
+        '''    done = 1;
+    AiwniosTUIDisable();
+''',
+        '''    done = 1;
+#if defined(AIWN_EMBEDDED_RUNTIME)
+    fflush(NULL);
+    return; /* SDL/audio lifecycle belongs to the embedding host. */
+#else
+    AiwniosTUIDisable();
+''',
+    )
+    replace_once(
+        main,
         '''    fflush(NULL);
     _Exit((int)quit_code);
 ''',
@@ -221,7 +234,8 @@ static int aiwnios_game_symbols_registered;
 ''',
         '''  if (arg_cmd_line->count || arg_bootstrap_bin->count) {
 #if defined(AIWN_EMBEDDED_RUNTIME)
-    return; /* Let the Android host entrypoint unwind after the boot file. */
+    fflush(NULL);
+    exit(stk[0]); /* End embedded command-line runs after their HCRT returns. */
 #else
     AiwniosBye();
 #if defined(__EMSCRIPTEN__)

@@ -416,11 +416,14 @@ embedded static-library shape used by Android, starts its real MIR JIT, and
 executes a small HolyC script against the production
 `AiwniosRegisterGameSymbols` and `aiwnios_game_symbols.c` bridge.
 
-The script calls all eleven registered `Platform*` imports. The host verifies
-the calls and checks the STK ABI end to end: integer arguments, F64 arguments
-and return-value round trips, and pointer writes from `PlatformPollEvent`
-observed by a subsequent HolyC-to-C call. It also verifies present/shutdown
-calls and a clean headless command-line exit. In embedded Android mode,
+The script calls all eleven registered `Platform*` host exports directly.
+They are resolved by name from Aiwnios' runtime symbol table; HolyC `import`
+declarations are intentionally not used here because Aiwnios reserves those
+for AOT compilation. The host verifies the calls and checks the STK ABI end to
+end: integer arguments, F64 arguments and return-value round trips, and pointer
+writes from `PlatformPollEvent` observed by a subsequent HolyC-to-C call. It
+also verifies present/shutdown calls and a clean headless command-line exit.
+In embedded Android mode,
 Aiwnios does not tear down SDL/audio owned by the Android host; command-line
 smoke runs still terminate explicitly so the host-side ABI assertions execute.
 The existing gameplay smoke and both Android APK paths remain unchanged.
